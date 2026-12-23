@@ -48,4 +48,9 @@ public:
 	static void ReLoadScene(const char *filename); // unused mobile function
 };
 
+// Boot-time data file open that never returns a bad fd: on Android a missing
+// file becomes a visible error on the loading overlay instead of the silent
+// fgetc(NULL) crash it used to be (see FileLoader.cpp).
+int OpenDataFileOrHalt(const char *filename, const char *mode);
+
 #endif // __GTA_FILELOADER_H__

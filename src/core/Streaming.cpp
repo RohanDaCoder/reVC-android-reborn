@@ -409,8 +409,7 @@ CStreaming::LoadCdDirectory(const char *dirname, int n)
 	char *dot;
 
 	lastID = -1;
-	fd = CFileMgr::OpenFile(dirname, "rb");
-	assert(fd > 0);
+	fd = OpenDataFileOrHalt(dirname, "rb");
 
 	imgSelector = n<<24;
 	assert(sizeof(direntry) == 32);

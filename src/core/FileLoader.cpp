@@ -1,6 +1,11 @@
 #include "common.h"
 #include <ctype.h>
 #include "main.h"
+#if defined ANDROID
+#include <unistd.h>
+#include "JavaWrapper.h"
+#include "logger/log.h"
+#endif
 
 #include "General.h"
 #include "Quaternion.h"
@@ -46,6 +51,49 @@ LoadingScreenLoadingFile(const char *filename)
 	LoadingScreen("Loading the Game", gString, nil);
 }
 
+#if defined ANDROID
+// Boot-time data file open (dat/ide/ipl/col/dir) that never returns a bad fd.
+//
+// CFileMgr::OpenFile() answers 0 for "not found", and with NDEBUG (release
+// builds) the asserts that used to guard these opens are compiled out, so
+// the load loop fell through to fgetc(myfiles[0].file == NULL) -- a silent
+// SIGSEGV with no crash report, the engine dying on "Loading <file>" with
+// nothing to show for it. (A stock GTA: Vice City gta_vc.dat does not even
+// reference every file a modded/repacked copy can, so "file listed in the
+// dat but missing on disk" is a real world case, not a theoretical one.)
+// Instead, name the missing file on the loading overlay's error screen and
+// park this thread -- the ValidateVersion() pattern: the Java UI stays
+// alive, the player reads the reason and taps to close.
+int
+OpenDataFileOrHalt(const char *filename, const char *mode)
+{
+	int fd = CFileMgr::OpenFile(filename, mode);
+	if(fd > 0)
+		return fd;
+
+	char message[256];
+	snprintf(message, sizeof(message),
+		 "Failed to open %s.\n"
+		 "The game data folder seems incomplete or corrupted --\n"
+		 "re-check the files you copied into it.",
+		 filename);
+	if(g_pJavaWrapper)
+		g_pJavaWrapper->EngineError(message);
+	Logger::CrashLog("[ERROR]: Failed to open data file: %s", filename);
+	while(true)
+		sleep(3600);
+	return 0; // not reached
+}
+#else
+int
+OpenDataFileOrHalt(const char *filename, const char *mode)
+{
+	int fd = CFileMgr::OpenFile(filename, mode);
+	assert(fd > 0);
+	return fd;
+}
+#endif
+
 void
 CFileLoader::LoadLevel(const char *filename)
 {
@@ -61,8 +109,7 @@ CFileLoader::LoadLevel(const char *filename)
 		savedTxd = RwTexDictionaryCreate();
 		RwTexDictionarySetCurrent(savedTxd);
 	}
-	fd = CFileMgr::OpenFile(filename, "r");
-	assert(fd > 0);
+	fd = OpenDataFileOrHalt(filename, "r");
 
 	for(line = LoadLine(fd); line; line = LoadLine(fd)){
 		if(*line == '#')
@@ -185,8 +232,7 @@ CFileLoader::LoadCollisionFile(const char *filename, uint8 colSlot)
 	PUSH_MEMID(MEMID_COLLISION);
 
 	debug("Loading collision file %s\n", filename);
-	fd = CFileMgr::OpenFile(filename, "rb");
-	assert(fd > 0);
+	fd = OpenDataFileOrHalt(filename, "rb");
 
 	while(CFileMgr::Read(fd, (char*)&header, sizeof(header))){
 		assert(header.ident == 'LLOC');
@@ -616,8 +662,7 @@ CFileLoader::LoadObjectTypes(const char *filename)
 	pathIndex = -1;
 	debug("Loading object types from %s...\n", filename);
 
-	fd = CFileMgr::OpenFile(filename, "rb");
-	assert(fd > 0);
+	fd = OpenDataFileOrHalt(filename, "rb");
 	for(line = CFileLoader::LoadLine(fd); line; line = CFileLoader::LoadLine(fd)){
 		if(*line == '\0' || *line == '#')
 			continue;
@@ -1117,8 +1162,7 @@ CFileLoader::LoadScene(const char *filename)
 	pathIndex = -1;
 	debug("Creating objects from %s...\n", filename);
 
-	fd = CFileMgr::OpenFile(filename, "rb");
-	assert(fd > 0);
+	fd = OpenDataFileOrHalt(filename, "rb");
 	for(line = CFileLoader::LoadLine(fd); line; line = CFileLoader::LoadLine(fd)){
 		if(*line == '\0' || *line == '#')
 			continue;

@@ -177,7 +177,10 @@ ValidateVersion()
 	int32 file = CFileMgr::OpenFile("models\\coll\\peds.col", "rb");
 	char buff[128];
 
-	if ( file != -1 )
+	// OpenFile() answers 0 (not -1) for "not found"; the old
+	// "!= -1" check let a missing peds.col through to fseek(NULL)
+	// -- a crash before this function's own error path could run.
+	if ( file > 0 )
 	{
 		CFileMgr::Seek(file, 100, SEEK_SET);
 		
