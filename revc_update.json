@@ -2,9 +2,9 @@
   "version": "1.1.0",
   "versionCode": 10100,
   "apkUrl": "https://github.com/RohanDaCoder/reVC-android-reborn/releases/download/v1.1.0/reVC-android-v1.1.0.apk",
-  "sha256": "85d4b1a7fe9dbc7a15a440f787e0923687f020046b838ca2d16e3514e7305ea4",
-  "size": 10742348,
+  "sha256": "12547991b3c1d7a58d080f7724e6e7d83c2350ab5412762e75164889c5e47364",
+  "size": 10742372,
   "releaseUrl": "https://github.com/RohanDaCoder/reVC-android-reborn/releases/tag/v1.1.0",
-  "notes": "The parse_tag.py step ran before actions/checkout, so the script file did not exist in the workspace yet and the release run died in 11 seconds. Reorder: checkout first, then parse.",
-  "timestamp": "2026-12-23T14:05:01Z"
+  "notes": "- Everything translated to English\n- Launcher migrated to Kotlin with a Material 3 start screen (game-file status, update card)\n- In-app updater backed by revc_update.json (jsDelivr + raw mirrors, sha256-verified downloads)\n- Green CI on GitHub Actions; premake/Conan/MSVC/Switch build systems and PC vendor binaries removed\n- Fixed: missing GAME_FOLDER_NAME BuildConfig field, missing exitGame() JNI method, render-scale wrappers that never compiled against the pinned librw\n\nBased on the evolved Android port by codepdbh, itself based on reVC by aap and the re3/reVC contributors.",
+  "timestamp": "2026-12-23T14:10:23Z"
 }
