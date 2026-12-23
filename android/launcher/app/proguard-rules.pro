@@ -24,7 +24,7 @@
 -dontskipnonpubliclibraryclasses
 -verbose
 
-# If you want to enable optimization, you should include the comenta o proguard pra ve
+# If you want to enable optimization, you should include the
 # following:
  -optimizations !code/simplification/arithmetic,!code/simplification/cast,!field/*,!class/merging/*
  -optimizationpasses 5
