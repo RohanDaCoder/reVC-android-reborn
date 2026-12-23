@@ -1,10 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!-- Vice City-flavored Material 3 palette -->
+    <color name="vc_pink">#FF4E8E</color>
+    <color name="vc_pink_container">#FFD9E6</color>
+    <color name="vc_teal">#26C6DA</color>
+    <color name="vc_teal_container">#B2EBF2</color>
+    <color name="vc_night">#120C1D</color>
+
+    <color name="vc_status_ok">#4CAF50</color>
+    <color name="vc_status_bad">#FF5252</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>
