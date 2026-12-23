@@ -32,7 +32,7 @@ This repository is an **Android-only fork**. The shared native engine lives in `
 - **Loading screen with real progress:** The boot screen is driven by the engine itself -- it names the file or stage being loaded, shows a percentage bar, warns when the game folder looks wrong, and reports fatal errors (missing game data no longer hangs forever).
 - **Dedicated update screen:** In-app updates get their own screen with live download percentage, speed, size and ETA, sha256 verification, and one-tap install.
 - **Verbose logcat:** The engine and launcher log their whole story under one tag: `adb logcat -s reVC reVC-DEBUG reVC-CRASH`.
-- **Crash reporter:** Java and native crashes (SIGSEGV, SIGABRT, …) show a popup with the crash reason; the full log is saved to `crash_log.txt` in the game folder.
+- **Crash reporter:** Java and native crashes (SIGSEGV, SIGABRT, …) show a popup with the crash reason; the full log is saved to `crash_log.txt` in the game folder, and a crash whose popup could not come up is reported on the next start.
 - **Save and settings support:** Game saves and user settings are stored in the game directory; language settings use `reVC.ini`.
 - **Device support:** Builds target both `armeabi-v7a` and `arm64-v8a`, with safe-area handling for display cutouts.
 
