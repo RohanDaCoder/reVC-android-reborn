@@ -32,11 +32,4 @@
     <!-- In-app updater -->
     <string name="update_available">Update available: v%s</string>
     <string name="update_download">Download &amp; install</string>
-    <string name="update_downloading">Downloading update…</string>
-    <string name="update_ready">Download complete — tap to install</string>
-    <string name="update_verify_failed">Download failed verification and was deleted. Try again.</string>
-    <string name="update_failed">Could not download the update.</string>
-    <string name="update_up_to_date">reVC is up to date</string>
-    <string name="update_check_failed">Update check failed</string>
-    <string name="update_install_permission_hint">Allow reVC to install unknown apps, then come back and tap the update button again.</string>
 </resources>

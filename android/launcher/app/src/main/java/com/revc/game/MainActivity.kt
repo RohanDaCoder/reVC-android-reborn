@@ -3,52 +3,64 @@ package com.revc.game
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.revc.game.crash.CrashGuard
-import com.revc.game.databinding.ActivityMainBinding
+import com.revc.game.ui.screens.LauncherScreen
 import com.revc.game.update.UpdateActivity
 import com.revc.game.update.UpdateChecker
 import com.revc.game.update.UpdateManifest
 import java.io.File
 
 /**
- * Launcher screen.
+ * Launcher screen (Compose, reVC design system -- no Material).
  *
  * A calm front door before the game: shows where the game files must live
  * and whether they were found, starts the game, and offers new versions as
- * they appear on the update feed (revc_update.json, see com.revc.game.update).
- *
- * The update card opens the dedicated UpdateActivity, which owns the whole
- * download / verify / install flow with live progress.
+ * they appear on the update feed (revc_update.json). The update card opens
+ * the dedicated UpdateActivity, which owns the download / verify / install
+ * flow with live progress.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
-    private lateinit var binding: ActivityMainBinding
+    private var versionName by mutableStateOf("?")
+    private var gameFilesFound by mutableStateOf<Boolean?>(null)
+    private var update by mutableStateOf<UpdateManifest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ReVcLog.i("launcher: onCreate (version ${currentVersionName()})")
+        versionName = currentVersionName()
+        ReVcLog.i("launcher: onCreate (version $versionName)")
 
         // The launcher is a normal Kotlin app: cover it with the same crash
         // popup as the game (see CrashGuard for how it works).
         CrashGuard.install(this)
 
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        binding.playButton.setOnClickListener {
-            startActivity(Intent(this, GameActivity::class.java))
+        setContent {
+            LauncherScreen.Content(
+                state = LauncherScreen.State(
+                    versionName = versionName,
+                    gameFilesFound = gameFilesFound,
+                    gameDirPath = GameActivity.getGameDir().absolutePath,
+                    update = update,
+                ),
+                callbacks = LauncherScreen.Callbacks(
+                    onPlay = { startActivity(Intent(this, GameActivity::class.java)) },
+                    onUpdate = { startActivity(Intent(this, UpdateActivity::class.java)) },
+                ),
+            )
         }
-        binding.updateButton.setOnClickListener {
-            startActivity(Intent(this, UpdateActivity::class.java))
-        }
-
-        binding.versionText.text = getString(R.string.launcher_version, currentVersionName())
 
         // Quiet by design: only an available update (or nothing) shows up on
         // the launcher -- no "check failed" noise on a plane.
         UpdateChecker.checkAsync(this) { result ->
-            if (result is UpdateChecker.Result.UpdateAvailable) showUpdate(result.manifest)
+            if (result is UpdateChecker.Result.UpdateAvailable) {
+                ReVcLog.i("launcher: update available: v${result.manifest.version}")
+                update = result.manifest
+            }
         }
     }
 
@@ -60,22 +72,13 @@ class MainActivity : AppCompatActivity() {
         refreshGameFolderStatus()
     }
 
-    // --- Game files card ------------------------------------------------------
+    // --- Game files status ------------------------------------------------------
 
     private fun refreshGameFolderStatus() {
         val dir = GameActivity.getGameDir()
-        val hasGameFiles = looksLikeGameDir(dir)
-        ReVcLog.v("launcher: game files ${if (hasGameFiles) "found" else "missing"} in ${dir.absolutePath}")
-
-        binding.gameStatusText.text =
-            getString(if (hasGameFiles) R.string.game_files_found else R.string.game_files_missing)
-        binding.gameStatusText.setTextColor(
-            androidx.core.content.ContextCompat.getColor(
-                this,
-                if (hasGameFiles) R.color.vc_status_ok else R.color.vc_status_bad
-            )
-        )
-        binding.gamePathText.text = dir.absolutePath
+        val found = looksLikeGameDir(dir)
+        ReVcLog.v("launcher: game files ${if (found) "found" else "missing"} in ${dir.absolutePath}")
+        gameFilesFound = found
     }
 
     /**
@@ -88,16 +91,6 @@ class MainActivity : AppCompatActivity() {
         if (File(dir, "models/gta_vc.img").exists()) return true
         if (File(dir, "gta_vc.img").exists()) return true
         return File(dir, "models").isDirectory && File(dir, "data").isDirectory
-    }
-
-    // --- Update card ------------------------------------------------------------
-
-    private fun showUpdate(manifest: UpdateManifest) {
-        binding.updateCard.visibility = android.view.View.VISIBLE
-        binding.updateTitle.text = getString(R.string.update_available, manifest.version)
-        binding.updateNotes.text = manifest.notes ?: ""
-        binding.updateButton.isEnabled = true
-        binding.updateButton.setText(R.string.update_download)
     }
 
     // --- Misc -------------------------------------------------------------------
