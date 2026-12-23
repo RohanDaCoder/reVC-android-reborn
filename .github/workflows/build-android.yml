@@ -64,6 +64,10 @@ jobs:
       - name: Build ${{ matrix.variant }} APK
         run: ./gradlew assemble${{ matrix.variant == 'debug' && 'Debug' || 'Release' }} --no-daemon --stacktrace --parallel --build-cache
 
+      - name: Run unit tests (debug)
+        if: matrix.variant == 'debug'
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
       - name: Upload ${{ matrix.variant }} APK
         uses: actions/upload-artifact@v4
         with:
