@@ -219,66 +219,40 @@ others can easily be achieved (increasing limis, see `config.h`),
 others will simply have to be rewritten and integrated into the code directly.
 Sorry for the inconvenience.
 
-## Building from Source  
+## Building from Source
 
-When using premake, you may want to point GTA_VC_RE_DIR environment variable to GTA Vice City root folder if you want the executable to be moved there via post-build script.
+> **This fork is Android-only.** The premake/Conan/MSVC/CodeWarrior build systems, the
+> Switch/MSVC/Conan CI pipelines and the prebuilt Windows vendor libraries have been
+> removed. The shared C++ engine keeps its platform abstraction, but only the Android
+> target is built and tested here.
 
-Clone the repository with `git clone --recursive -b miami https://github.com/mrxenginner/reVC.git reVC`. Then `cd reVC` into the cloned repository.
+Clone the repository with its submodules:
+
+```bash
+git clone --recursive https://github.com/RohanDaCoder/reVC-android-reborn.git
+```
 
 <details><summary>Android</summary>
 
-For Android using Android Studio, proceed: [Building on Android](https://github.com/mrxenginner/reVC/wiki/Building-on-Android)
+Requirements: JDK 17, Android SDK (platform 35), NDK 27.2.12479018, CMake 3.22.1+.
 
-</details>
-
-<details><summary>Linux Premake</summary>
-
-For Linux using premake, proceed: [Building on Linux](https://github.com/mrxenginner/reVC/wiki/Building-on-Linux)
-
-</details>
-
-<details><summary>Linux Conan</summary>
-
-Install python and conan, and then run build.
+```bash
+cd android/launcher
+./gradlew assembleDebug     # debug APK
+./gradlew assembleRelease   # release APK
 ```
-conan export vendor/librw librw/master@
-mkdir build
-cd build
-conan install .. reVC/miami@ -if build -o reVC:audio=openal -o librw:platform=gl3 -o librw:gl3_gfxlib=glfw --build missing -s reVC:build_type=RelWithDebInfo -s librw:build_type=RelWithDebInfo
-conan build .. -if build -bf build -pf package
-```
-</details>
 
-<details><summary>MacOS Premake</summary>
+Or open `android/launcher` in Android Studio. The APK is built for `armeabi-v7a` and
+`arm64-v8a`. On first run the app asks for the "All files" permission and expects your
+legally-owned GTA:VC game files in `Internal Storage/reVC`.
 
-For MacOS using premake, proceed: [Building on MacOS](https://github.com/mrxenginner/reVC/wiki/Building-on-MacOS)
+There are various settings in [config.h](src/core/config.h) you may want to review.
 
 </details>
 
-<details><summary>FreeBSD</summary>
-
-For FreeBSD using premake, proceed: [Building on FreeBSD](https://github.com/mrxenginner/reVC/wiki/Building-on-FreeBSD)
-
-</details>
-
-<details><summary>Windows</summary>
-
-Assuming you have Visual Studio 2015/2017/2019:
-- Run one of the `premake-vsXXXX.cmd` variants on root folder.
-- Open build/reVC.sln with Visual Studio and compile the solution.
-    
-Microsoft recently discontinued its downloads of the DX9 SDK. You can download an archived version here: https://archive.org/details/dxsdk_jun10
-
-**If you choose OpenAL on Windows** You must read [Running OpenAL build on Windows](https://github.com/mrxenginner/reVC/wiki/Running-OpenAL-build-on-Windows).
-</details>
-
-> :information_source: premake has an `--with-lto` option if you want the project to be compiled with Link Time Optimization.
-
-> :information_source: There are various settings in [config.h](https://github.com/mrxenginner/reVC/tree/miami/src/core/config.h), you may want to take a look there.
-
-> :information_source: reVC uses completely homebrew RenderWare-replacement rendering engine; [librw](https://github.com/aap/librw/). librw comes as submodule of re3, but you also can use LIBRW enviorenment variable to specify path to your own librw.
-
-If you feel the need, you can also use CodeWarrior 7 to compile reVC using the supplied codewarrior/reVC.mcp project - this requires the original RW34 libraries, and the DX8 SDK. The build is unstable compared to the MSVC builds though, and is mostly meant to serve as a reference.
+> :information_source: reVC uses a completely homebrew RenderWare-replacement rendering engine;
+> [librw](https://github.com/aap/librw/), vendored as a submodule (a fork with Android
+> additions is used here).
 
 ## Contributing
 As long as it's not linux/cross-platform skeleton/compatibility layer, all of the code on the repo that's not behind a preprocessor condition(like FIX_BUGS) are **completely** reversed code from original binaries.  
