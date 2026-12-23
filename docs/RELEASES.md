@@ -76,7 +76,9 @@ The app fetches it from two mirrors, in order
 (`com.revc.game.update.UpdateChecker`):
 
 1. `https://cdn.jsdelivr.net/gh/RohanDaCoder/reVC-android-reborn@update-feed/revc_update.json`
-   — jsDelivr's CDN, aggressively cached, effectively no rate limits
+   — jsDelivr's CDN, effectively no rate limits (note: for branch references
+   it caches up to ~12h, so a freshly published feed may briefly serve the
+   previous version — the raw fallback below is always current)
 2. `https://raw.githubusercontent.com/RohanDaCoder/reVC-android-reborn/update-feed/revc_update.json`
    — the source of truth
 
