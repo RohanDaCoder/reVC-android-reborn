@@ -1,0 +1,184 @@
+package com.revc.game
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import org.libsdl.app.SDLActivity
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+
+/**
+ * Main game activity.
+ *
+ * Tells the native engine (via the "--dir" argument, which it already supports on
+ * every platform) to look for the game files (data/, models/, audio/, anim/, etc.)
+ * in a simple folder that is visible in any file manager: the device's internal
+ * storage, folder "reVC" (e.g. "Internal Storage/reVC").
+ *
+ * This avoids depending on Android/data/com.revc.game/files or an OBB, folders
+ * most users cannot find or manage.
+ */
+class GameActivity : SDLActivity() {
+
+    companion object {
+        /**
+         * Name of the folder holding the game files, in the root of internal
+         * storage. Comes from BuildConfig (see app/build.gradle.kts) so each
+         * edition (standard, longnight, ...) could use its own folder without
+         * touching the others' -- they are separately installed apps.
+         */
+        val GAME_FOLDER_NAME: String = BuildConfig.GAME_FOLDER_NAME
+
+        private const val REQUEST_LEGACY_STORAGE_PERMISSION = 1001
+
+        fun getGameDir(): File = File(Environment.getExternalStorageDirectory(), GAME_FOLDER_NAME)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Android requires super.onCreate() to be called no matter which branch we
+        // take afterwards (otherwise ActivityThread throws SuperNotCalledException
+        // and the app crashes before showing anything). SDLActivity.onCreate() loads
+        // the native libraries and prepares the surface, but the native thread
+        // (SDLThread, where the engine actually starts) is not launched there -- it
+        // only starts in handleNativeState() once the surface is ready AND onResume()
+        // has been called. So if the permission is missing, calling finish() before
+        // the activity reaches onResume() is enough: the surface never becomes valid
+        // and the engine never tries to read files it cannot access.
+        super.onCreate(savedInstanceState)
+
+        val gameDir = getGameDir()
+        if (!gameDir.exists()) {
+            gameDir.mkdirs()
+        }
+
+        if (!hasFullStorageAccess()) {
+            requestFullStorageAccess()
+            // The user reopens the app after granting the permission.
+            finish()
+            return
+        }
+
+        ensureGameControllerDb(gameDir)
+
+        // Draw the game (and our touch controls) behind the camera cutout
+        // consistently in landscape, instead of the system letterboxing around it --
+        // our TouchControlsView reads the actual safe-area insets and steers controls
+        // clear of it either way, but the game view itself should still fill the
+        // whole screen.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+
+        // libreVC.so is already loaded at this point (loadLibraries(), called from
+        // within super.onCreate(), just did it), so TouchControlsView's native
+        // methods resolve fine without a separate System.loadLibrary.
+        mLayout.addView(
+            TouchControlsView(this),
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+    }
+
+    override fun getArguments(): Array<String> {
+        return arrayOf("--dir", getGameDir().absolutePath)
+    }
+
+    override fun getLibraries(): Array<String> {
+        // The CMake target is called "reVC" (uppercase included, see
+        // /CMakeLists.txt), so the resulting binary is "libreVC.so". The name here
+        // must match EXACTLY: Android is case-sensitive and
+        // System.loadLibrary("revc") would never find "libreVC.so".
+        return arrayOf("SDL2", "openal", "mpg123", "reVC")
+    }
+
+    /**
+     * Called from native code (CJavaWrapper::ExitGame in src/skel/android/JavaWrapper.cpp)
+     * when the engine wants to quit. It is looked up via JNI by name, so keep this
+     * exact signature. Before the Kotlin migration no Java-side exitGame() existed
+     * at all, so an engine-initiated quit would have hit a null method id and
+     * crashed instead of exiting cleanly.
+     */
+    fun exitGame() {
+        finish()
+    }
+
+    /**
+     * gamecontrollerdb.txt is SDL2's mapping database for recognizing physical
+     * gamepads (especially generic Bluetooth ones that Android does not identify as
+     * a "GameController" by itself -- without this database SDL2 does not know which
+     * physical button corresponds to which logical button, D-Pad included). It is
+     * not game content -- it is SDL's open-source database
+     * (https://github.com/mdqinc/SDL_GameControllerDB, MIT license), so we bundle it
+     * with the app and copy it to the game folder if it is not there yet, instead of
+     * relying on the user to bring it along with their own files.
+     */
+    private fun ensureGameControllerDb(gameDir: File) {
+        val dst = File(gameDir, "gamecontrollerdb.txt")
+        if (dst.exists()) return
+        try {
+            assets.open("gamecontrollerdb.txt").use { input ->
+                FileOutputStream(dst).use { output ->
+                    input.copyTo(output)
+                }
+            }
+        } catch (e: IOException) {
+            // Not critical: without it some generic controllers are not recognized,
+            // but the game keeps working with the ones that are (and with the touch
+            // controls) regardless.
+        }
+    }
+
+    private fun hasFullStorageAccess(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return Environment.isExternalStorageManager()
+        }
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestFullStorageAccess() {
+        Toast.makeText(
+            this,
+            "Grant the \"All files\" permission and reopen reVC.\n" +
+                    "Copy your game files to: Internal Storage/$GAME_FOLDER_NAME",
+            Toast.LENGTH_LONG
+        ).show()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            } catch (e: Exception) {
+                startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            }
+        } else {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
+                ),
+                REQUEST_LEGACY_STORAGE_PERMISSION
+            )
+        }
+
+        finish()
+    }
+}
