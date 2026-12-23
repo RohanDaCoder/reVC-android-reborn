@@ -27,6 +27,13 @@ android {
         // codepdbh/revc-long-night-experimental-port. TouchControlsView.java
         // is shared source between the two, gated on this flag.
         buildConfigField "boolean", "IS_LONG_NIGHT_EDITION", "false"
+
+        // Folder (in the root of external storage) where the user drops their
+        // legally-owned GTA:VC game files. The engine is pointed at it via the
+        // "--dir" argument (see GameActivity.getArguments()). GameActivity
+        // reads it from BuildConfig; when the Long Night product flavors were
+        // removed this field was accidentally dropped, breaking compilation.
+        buildConfigField "String", "GAME_FOLDER_NAME", '"reVC"'
     }
 
     buildTypes {
