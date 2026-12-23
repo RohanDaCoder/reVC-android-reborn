@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 // Tag-based releases (see .github/workflows/release.yml) pass these as Gradle
@@ -151,6 +152,9 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        // Compose WITHOUT Material 3: the app draws its own design system
+        // (see ui/theme and ui/components). Do not enable material3 here.
+        compose = true
     }
 
     sourceSets {
@@ -166,6 +170,21 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.constraintlayout)
+
+    // Compose stack, deliberately Material-free: reVC ships its own
+    // Vice-City design system built on ui + foundation + animation.
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.graphics)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.animation)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.coroutines.android)
+    implementation(libs.core.ktx)
+    debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.compose.ui.tooling.preview)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
