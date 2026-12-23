@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.revc.game.ReVcLog
 import java.io.File
 import java.security.MessageDigest
 
@@ -29,6 +30,7 @@ object UpdateInstaller {
 
     /** Enqueues the download and returns the DownloadManager id for progress tracking. */
     fun download(context: Context, manifest: UpdateManifest): Long {
+        ReVcLog.i("update download: enqueueing ${manifest.version} from ${manifest.apkUrl}")
         apkFile(context).delete() // stale file from a previous attempt
         val request = DownloadManager.Request(Uri.parse(manifest.apkUrl)).apply {
             setTitle("reVC ${manifest.version}")
@@ -59,7 +61,14 @@ object UpdateInstaller {
     /** True when the download's hash matches the manifest (or no hash was published). */
     fun verify(file: File, manifest: UpdateManifest): Boolean {
         val expected = manifest.sha256 ?: return true
-        return sha256(file) == expected.lowercase()
+        val started = System.currentTimeMillis()
+        val actual = sha256(file)
+        val ok = actual == expected.lowercase()
+        ReVcLog.i(
+            "update verify: ${if (ok) "OK" else "MISMATCH"} in ${System.currentTimeMillis() - started} ms" +
+                    " (expected ${expected.take(12)}…, got ${actual.take(12)}…)"
+        )
+        return ok
     }
 
     fun canRequestInstalls(context: Context): Boolean {
@@ -91,6 +100,7 @@ object UpdateInstaller {
     fun install(context: Context): Boolean {
         val file = apkFile(context)
         if (!file.exists()) return false
+        ReVcLog.i("update install: launching package installer for ${file.absolutePath}")
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

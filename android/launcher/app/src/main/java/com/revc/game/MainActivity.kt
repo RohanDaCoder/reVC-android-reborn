@@ -17,7 +17,6 @@ import com.revc.game.update.UpdateChecker
 import com.revc.game.update.UpdateInstaller
 import com.revc.game.update.UpdateManifest
 import java.io.File
-
 /**
  * Launcher screen (Material 3).
  *
@@ -50,6 +49,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ReVcLog.i("launcher: onCreate (version ${currentVersionName()})")
 
         // The launcher is a normal Kotlin app: cover it with the same crash
         // popup as the game (see CrashGuard for how it works).
@@ -100,6 +100,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshGameFolderStatus() {
         val dir = GameActivity.getGameDir()
         val hasGameFiles = looksLikeGameDir(dir)
+        ReVcLog.v("launcher: game files ${if (hasGameFiles) "found" else "missing"} in ${dir.absolutePath}")
 
         binding.gameStatusText.text =
             getString(if (hasGameFiles) R.string.game_files_found else R.string.game_files_missing)

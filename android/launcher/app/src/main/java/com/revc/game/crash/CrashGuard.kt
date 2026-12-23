@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Looper
 import com.revc.game.GameActivity
+import com.revc.game.ReVcLog
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -53,6 +54,7 @@ object CrashGuard {
 
     private fun handleCrash(context: Context, thread: Thread, throwable: Throwable) {
         val reason = shortReason(throwable)
+        ReVcLog.e("uncaught exception on thread ${thread.name}: $reason", throwable)
         val file = writeReport(context, thread, throwable)
 
         var dialogStarted = false
@@ -133,11 +135,20 @@ object CrashGuard {
         // Preferred location: the game folder, next to the native crash log,
         // so every piece of crash evidence is in one user-visible place.
         return try {
-            File(GameActivity.getGameDir(), "crash_log.txt").let { it.appendCapped(report); it }
+            File(GameActivity.getGameDir(), "crash_log.txt").let {
+                it.appendCapped(report)
+                ReVcLog.i("crash report written to ${it.absolutePath}")
+                it
+            }
         } catch (ignored: Exception) {
             try {
-                File(context.filesDir, "crash_log.txt").let { it.appendCapped(report); it }
+                File(context.filesDir, "crash_log.txt").let {
+                    it.appendCapped(report)
+                    ReVcLog.i("crash report written to ${it.absolutePath} (fallback location)")
+                    it
+                }
             } catch (ignored: Exception) {
+                ReVcLog.w("crash report could not be written", ignored)
                 null
             }
         }

@@ -1790,8 +1790,12 @@ InitialiseGame(void)
 	if (g_pJavaWrapper)
 		g_pJavaWrapper->LoadingProgress(0, "Loading game data");
 #endif
+#if defined ANDROID
+	clock_t loadStart = clock();
+#endif
 	CGame::Initialise("DATA\\GTA_VC.DAT");
 #if defined ANDROID
+	Logger::Log("[INFO]: game data loaded in %.1f s", (double)(clock() - loadStart) / CLOCKS_PER_SEC);
 	if (g_pJavaWrapper)
 		g_pJavaWrapper->LoadingComplete();
 #endif

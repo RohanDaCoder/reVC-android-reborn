@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.revc.game.ReVcLog
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -46,8 +47,10 @@ object UpdateChecker {
     /** Runs the check on a worker thread, delivers the result on the main thread. */
     fun checkAsync(context: Context, callback: (Result) -> Unit) {
         val currentVersionCode = currentVersionCode(context)
+        ReVcLog.v("update check: start (installed versionCode $currentVersionCode)")
         thread(name = "revc-update-check") {
             val result = checkNow(currentVersionCode)
+            ReVcLog.v("update check: $result")
             Handler(Looper.getMainLooper()).post { callback(result) }
         }
     }
@@ -56,9 +59,11 @@ object UpdateChecker {
         var lastError: String? = null
         for (url in manifestUrls) {
             try {
+                val started = System.currentTimeMillis()
                 val body = fetchText(url)
                 if (body != null) {
                     val manifest = UpdateManifest.parse(body)
+                    ReVcLog.d("update check: manifest from $url in ${System.currentTimeMillis() - started} ms")
                     if (manifest != null) {
                         return if (manifest.versionCode > currentVersionCode) {
                             Result.UpdateAvailable(manifest)
@@ -67,13 +72,17 @@ object UpdateChecker {
                         }
                     }
                     lastError = "malformed manifest from $url"
+                    ReVcLog.w("update check: malformed manifest from $url")
                 } else {
                     lastError = "non-200 response from $url"
+                    ReVcLog.w("update check: non-200 response from $url")
                 }
             } catch (e: Exception) {
                 lastError = "${e.javaClass.simpleName}: ${e.message}"
+                ReVcLog.w("update check: $url failed", e)
             }
         }
+        ReVcLog.w("update check: no mirror reachable ($lastError)")
         return Result.Failed(lastError ?: "no mirror reachable")
     }
 

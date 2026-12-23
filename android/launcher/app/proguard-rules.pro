@@ -156,9 +156,7 @@
 
  -dontwarn org.jetbrains.annotations.**
 
--assumenosideeffects class android.util.Log {
-    public static *** d(...);
-    public static *** v(...);
-    public static *** w(...);
-    public static *** i(...);
-}
+# Verbose logcat is a support feature, not debug noise: bug reports from
+# release installs need the boot/loading/update trail (ReVcLog, tag "reVC").
+# The usual -assumenosideeffects stripping of android.util.Log is therefore
+# deliberately NOT applied here.

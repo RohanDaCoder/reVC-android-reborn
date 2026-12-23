@@ -35,6 +35,9 @@ long _dwOperatingSystemVersion;
 #if defined ANDROID
 #include <jni.h>
 #include "JavaWrapper.h"
+#if defined ANDROID
+#include "logger/log.h"
+#endif
 #include "TouchControls.h"
 extern char* StorageRootBuffer;
 #endif
@@ -1335,10 +1338,13 @@ main(int argc, char *argv[])
 #endif
 
 #if defined ANDROID
+    unsigned int bootStartMs = SDL_GetTicks();
+
     // Boot milestone for the launcher overlay (and logcat): the engine
     // process is up and about to initialise everything.
     if (g_pJavaWrapper)
         g_pJavaWrapper->LoadingProgress(-1, "Starting engine");
+    Logger::LogD("[BOOT]: engine main() entered");
 
     // TouchControlsView (Java) owns all touch input and feeds it into
     // CaptureTouchPad() as a virtual gamepad; don't let SDL additionally
@@ -1661,6 +1667,7 @@ main(int argc, char *argv[])
                         // audio and the remaining once-only systems.
                         if (g_pJavaWrapper)
                             g_pJavaWrapper->LoadingProgress(-1, "Initialising game systems");
+                        Logger::LogD("[BOOT]: GS_INIT_ONCE -- once-only systems");
 #endif
                         if ( !CGame::InitialiseOnceAfterRW() )
                             RsGlobal.quit = TRUE;
@@ -1688,6 +1695,8 @@ main(int argc, char *argv[])
                         g_BootDone = TRUE;
                         if (g_pJavaWrapper)
                             g_pJavaWrapper->FirstGameFrame();
+                        Logger::Log("[BOOT]: frontend menu ready -- boot complete in %u ms",
+                            SDL_GetTicks() - bootStartMs);
 #endif
 
                         FrontEndMenuManager.m_bGameNotLoaded = true;
