@@ -18,10 +18,10 @@ RwFrame* rwObjectGetParent(const RwObject *obj) { return (RwFrame*)obj->parent; 
 
 void *RwMalloc(size_t size) { return engine->memfuncs.rwmalloc(size, 0); }
 void *RwCalloc(size_t numObj, size_t sizeObj) {
-	void *mem = RwMalloc(numObj*sizeObj);
-	if(mem)
-		memset(mem, 0, numObj*sizeObj);
-	return mem;
+        void *mem = RwMalloc(numObj*sizeObj);
+        if(mem)
+                memset(mem, 0, numObj*sizeObj);
+        return mem;
 }
 void  RwFree(void *mem) { engine->memfuncs.rwfree(mem); }
 
@@ -46,7 +46,7 @@ void RwV3dNegate(RwV3d * out, const RwV3d * in) { *out = neg(*in); }
 RwReal RwV3dDotProduct(const RwV3d * ina, const RwV3d * inb) { return dot(*ina, *inb); }
 //void RwV3dCrossProduct(RwV3d * out, const RwV3d * ina, const RwV3d * inb);
 RwV3d *RwV3dTransformPoints(RwV3d * pointsOut, const RwV3d * pointsIn, RwInt32 numPoints, const RwMatrix * matrix)
-	{ V3d::transformPoints(pointsOut, pointsIn, numPoints, matrix); return pointsOut; }
+        { V3d::transformPoints(pointsOut, pointsIn, numPoints, matrix); return pointsOut; }
 //RwV3d *RwV3dTransformVectors(RwV3d * vectorsOut, const RwV3d * vectorsIn, RwInt32 numPoints, const RwMatrix * matrix);
 
 
@@ -57,15 +57,15 @@ void RwMatrixCopy(RwMatrix * dstMatrix, const RwMatrix * srcMatrix) { *dstMatrix
 void RwMatrixSetIdentity(RwMatrix * matrix) { matrix->setIdentity(); }
 RwMatrix *RwMatrixMultiply(RwMatrix * matrixOut, const RwMatrix * MatrixIn1, const RwMatrix * matrixIn2);
 RwMatrix *RwMatrixTransform(RwMatrix * matrix, const RwMatrix * transform, RwOpCombineType combineOp)
-	{ matrix->transform(transform, (rw::CombineOp)combineOp); return matrix; }
+        { matrix->transform(transform, (rw::CombineOp)combineOp); return matrix; }
 //RwMatrix *RwMatrixOrthoNormalize(RwMatrix * matrixOut, const RwMatrix * matrixIn);
 RwMatrix *RwMatrixInvert(RwMatrix * matrixOut, const RwMatrix * matrixIn) { Matrix::invert(matrixOut, matrixIn); return matrixOut; }
 RwMatrix *RwMatrixScale(RwMatrix * matrix, const RwV3d * scale, RwOpCombineType combineOp)
-	{ matrix->scale(scale, (rw::CombineOp)combineOp); return matrix; }
+        { matrix->scale(scale, (rw::CombineOp)combineOp); return matrix; }
 RwMatrix *RwMatrixTranslate(RwMatrix * matrix, const RwV3d * translation, RwOpCombineType combineOp)
-	{ matrix->translate(translation, (rw::CombineOp)combineOp); return matrix; }
+        { matrix->translate(translation, (rw::CombineOp)combineOp); return matrix; }
 RwMatrix *RwMatrixRotate(RwMatrix * matrix, const RwV3d * axis, RwReal angle, RwOpCombineType combineOp)
-	{ matrix->rotate(axis, angle, (rw::CombineOp)combineOp); return matrix; }
+        { matrix->rotate(axis, angle, (rw::CombineOp)combineOp); return matrix; }
 //RwMatrix *RwMatrixRotateOneMinusCosineSine(RwMatrix * matrix, const RwV3d * unitAxis, RwReal oneMinusCosine, RwReal sine, RwOpCombineType combineOp);
 //const RwMatrix *RwMatrixQueryRotate(const RwMatrix * matrix, RwV3d * unitAxis, RwReal * angle, RwV3d * center);
 RwV3d *RwMatrixGetRight(RwMatrix * matrix) { return &matrix->right; }
@@ -79,10 +79,10 @@ RwMatrix *RwMatrixUpdate(RwMatrix * matrix) { matrix->update(); return matrix; }
 
 
 RwFrame *RwFrameForAllObjects(RwFrame * frame, RwObjectCallBack callBack, void *data) {
-	FORLIST(lnk, frame->objectList)
-		if(callBack(&ObjectWithFrame::fromFrame(lnk)->object, data) == nil)
-			break;
-	return frame;
+        FORLIST(lnk, frame->objectList)
+                if(callBack(&ObjectWithFrame::fromFrame(lnk)->object, data) == nil)
+                        break;
+        return frame;
 }
 RwFrame *RwFrameTranslate(RwFrame * frame, const RwV3d * v, RwOpCombineType combine) { frame->translate(v, (CombineOp)combine); return frame; }
 RwFrame *RwFrameRotate(RwFrame * frame, const RwV3d * axis, RwReal angle, RwOpCombineType combine) { frame->rotate(axis, angle, (CombineOp)combine); return frame; }
@@ -94,7 +94,7 @@ RwFrame *RwFrameSetIdentity(RwFrame * frame) { frame->matrix.setIdentity(); fram
 //RwFrame *RwFrameCloneHierarchy(RwFrame * root);
 //RwBool RwFrameDestroyHierarchy(RwFrame * frame);
 RwFrame *RwFrameForAllChildren(RwFrame * frame, RwFrameCallBack callBack, void *data)
-	{ return frame->forAllChildren(callBack, data); }
+        { return frame->forAllChildren(callBack, data); }
 RwFrame *RwFrameRemoveChild(RwFrame * child) { child->removeChild(); return child; }
 RwFrame *RwFrameAddChild(RwFrame * parent, RwFrame * child) { parent->addChild(child); return parent; }
 RwFrame *RwFrameGetParent(const RwFrame * frame) { return frame->getParent(); }
@@ -112,20 +112,20 @@ RwBool RwFrameDestroy(RwFrame * frame) { frame->destroy(); return true; }
 //RwInt32 RwFrameCount(RwFrame * frame);
 //RwBool RwFrameSetStaticPluginsSize(RwInt32 size);
 RwInt32 RwFrameRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB, RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)
-	{ return Frame::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
+        { return Frame::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
 //RwInt32 RwFrameGetPluginOffset(RwUInt32 pluginID);
 //RwBool RwFrameValidatePlugins(const RwFrame * frame);
 //RwFrame *_rwFrameCloneAndLinkClones(RwFrame * root);
 //RwFrame *_rwFramePurgeClone(RwFrame *root);
 
 RwInt32 RwFrameRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB, RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB)
-	{ return Frame::registerPluginStream(pluginID, readCB, (StreamWrite)writeCB, (StreamGetSize)getSizeCB); }
+        { return Frame::registerPluginStream(pluginID, readCB, (StreamWrite)writeCB, (StreamGetSize)getSizeCB); }
 
 
 rwFrameList *rwFrameListDeinitialize(rwFrameList *frameList) {
-	rwFree(frameList->frames);
-	frameList->frames = nil;
-	return frameList;
+        rwFree(frameList->frames);
+        frameList->frames = nil;
+        return frameList;
 }
 rwFrameList *rwFrameListStreamRead(RwStream *stream, rwFrameList *fl) { return fl->streamRead(stream); }
 
@@ -208,7 +208,7 @@ const RwImage *RwImageStreamWrite(const RwImage * image, RwStream * stream);
 
 RwImage *RwImageFindRasterFormat(RwImage *ipImage,RwInt32 nRasterType, RwInt32 *npWidth,RwInt32 *npHeight, RwInt32 *npDepth,RwInt32 *npFormat)
 {
-	return Raster::imageFindRasterFormat(ipImage, nRasterType, npWidth, npHeight, npDepth, npFormat) ? ipImage : nil;
+        return Raster::imageFindRasterFormat(ipImage, nRasterType, npWidth, npHeight, npDepth, npFormat) ? ipImage : nil;
 }
 
 
@@ -280,17 +280,17 @@ RwTexDictionary *RwTextureGetDictionary(RwTexture *texture);
 RwTexture *RwTextureSetFilterMode(RwTexture *texture, RwTextureFilterMode filtering) { texture->setFilter((Texture::FilterMode)filtering); return texture; }
 RwTextureFilterMode RwTextureGetFilterMode(const RwTexture *texture);
 RwTexture *RwTextureSetAddressing(RwTexture *texture, RwTextureAddressMode addressing) {
-	texture->setAddressU((Texture::Addressing)addressing);
-	texture->setAddressV((Texture::Addressing)addressing);
-	return texture;
+        texture->setAddressU((Texture::Addressing)addressing);
+        texture->setAddressV((Texture::Addressing)addressing);
+        return texture;
 }
 RwTexture *RwTextureSetAddressingU(RwTexture *texture, RwTextureAddressMode addressing) {
-	texture->setAddressU((Texture::Addressing)addressing);
-	return texture;
+        texture->setAddressU((Texture::Addressing)addressing);
+        return texture;
 }
 RwTexture *RwTextureSetAddressingV(RwTexture *texture, RwTextureAddressMode addressing) {
-	texture->setAddressV((Texture::Addressing)addressing);
-	return texture;
+        texture->setAddressV((Texture::Addressing)addressing);
+        return texture;
 }
 RwTextureAddressMode RwTextureGetAddressing(const RwTexture *texture);
 RwTextureAddressMode RwTextureGetAddressingU(const RwTexture *texture);
@@ -303,23 +303,23 @@ void _rwD3D8TexDictionaryEnableRasterFormatConversion(bool enable) { }
 // hack for reading native textures
 RwBool rwNativeTextureHackRead(RwStream *stream, RwTexture **tex, RwInt32 size)
 {
-	*tex = Texture::streamReadNative(stream);
-	if(*tex == nil)
-		return false;
+        *tex = Texture::streamReadNative(stream);
+        if(*tex == nil)
+                return false;
 #ifdef LIBRW
-	(*tex)->raster = rw::Raster::convertTexToCurrentPlatform((*tex)->raster);
-	// convertTexToCurrentPlatform() can come back nil for a raster it
-	// doesn't know how to convert (some malformed/unsupported third-party
-	// texture) -- report this texture as failed instead of handing back
-	// one with a nil raster, which would crash the first time anything
-	// tries to use it (e.g. writing the video-card-native TXD cache).
-	if((*tex)->raster == nil){
-		(*tex)->destroy();
-		*tex = nil;
-		return false;
-	}
+        (*tex)->raster = rw::Raster::convertTexToCurrentPlatform((*tex)->raster);
+        // convertTexToCurrentPlatform() can come back nil for a raster it
+        // doesn't know how to convert (some malformed/unsupported third-party
+        // texture) -- report this texture as failed instead of handing back
+        // one with a nil raster, which would crash the first time anything
+        // tries to use it (e.g. writing the video-card-native TXD cache).
+        if((*tex)->raster == nil){
+                (*tex)->destroy();
+                *tex = nil;
+                return false;
+        }
 #endif
-	return true;
+        return true;
 }
 
 
@@ -334,10 +334,10 @@ RwTexture *RwTexDictionaryFindNamedTexture(RwTexDictionary * dict, const RwChar 
 RwTexDictionary *RwTexDictionaryGetCurrent(void) { return TexDictionary::getCurrent(); }
 RwTexDictionary *RwTexDictionarySetCurrent(RwTexDictionary * dict) { TexDictionary::setCurrent(dict); return dict; }
 const RwTexDictionary *RwTexDictionaryForAllTextures(const RwTexDictionary * dict, RwTextureCallBack fpCallBack, void *pData) {
-	FORLIST(lnk, ((RwTexDictionary*)dict)->textures)
-		if(fpCallBack(Texture::fromDict(lnk), pData) == nil)
-			break;
-	return dict;
+        FORLIST(lnk, ((RwTexDictionary*)dict)->textures)
+                if(fpCallBack(Texture::fromDict(lnk), pData) == nil)
+                        break;
+        return dict;
 }
 RwBool RwTexDictionaryForAllTexDictionaries(RwTexDictionaryCallBack fpCallBack, void *pData);
 RwInt32 RwTexDictionaryRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB, RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
@@ -346,8 +346,8 @@ RwBool RwTexDictionaryValidatePlugins(const RwTexDictionary * dict);
 RwUInt32 RwTexDictionaryStreamGetSize(const RwTexDictionary *texDict);
 RwTexDictionary *RwTexDictionaryStreamRead(RwStream *stream);
 const RwTexDictionary *RwTexDictionaryStreamWrite(const RwTexDictionary *texDict, RwStream *stream) {
-	((RwTexDictionary*)texDict)->streamWrite(stream);
-	return texDict;
+        ((RwTexDictionary*)texDict)->streamWrite(stream);
+        return texDict;
 }
 
 
@@ -355,55 +355,55 @@ const RwTexDictionary *RwTexDictionaryStreamWrite(const RwTexDictionary *texDict
 
 
 RwStream *RwStreamOpen(RwStreamType type, RwStreamAccessType accessType, const void *pData) {
-	StreamFile *file;
-	StreamMemory *mem;
-	RwMemory *memargs;
-	const char *mode;
+        StreamFile *file;
+        StreamMemory *mem;
+        RwMemory *memargs;
+        const char *mode;
 
-	switch(accessType){
-	case rwSTREAMREAD: mode = "rb"; break;
-	case rwSTREAMWRITE: mode = "wb"; break;
-	case rwSTREAMAPPEND: mode = "ab"; break;
-	default: return nil;
-	}
+        switch(accessType){
+        case rwSTREAMREAD: mode = "rb"; break;
+        case rwSTREAMWRITE: mode = "wb"; break;
+        case rwSTREAMAPPEND: mode = "ab"; break;
+        default: return nil;
+        }
 
-	// oh god this is horrible. librw streams really need fixing
-	switch(type){
-	case rwSTREAMFILENAME:{
-		StreamFile fakefile;
-		file = rwNewT(StreamFile, 1, 0);
-		memcpy(file, &fakefile, sizeof(StreamFile));
+        // oh god this is horrible. librw streams really need fixing
+        switch(type){
+        case rwSTREAMFILENAME:{
+                StreamFile fakefile;
+                file = rwNewT(StreamFile, 1, 0);
+                memcpy(file, &fakefile, sizeof(StreamFile));
 #ifndef _WIN32
-		char *r = casepath((char*)pData);
-		if (r) {
-			if (file->open((char*)r, mode)) {
-				free(r);
-				return file;
-			}
-			free(r);
-		} else
+                char *r = casepath((char*)pData);
+                if (r) {
+                        if (file->open((char*)r, mode)) {
+                                free(r);
+                                return file;
+                        }
+                        free(r);
+                } else
 #endif
-		{
-			if (file->open((char*)pData, mode))
-				return file;
-		}
-		rwFree(file);
-		return nil;
-	}
-	case rwSTREAMMEMORY:{
-		StreamMemory fakemem;
-		memargs = (RwMemory*)pData;
-		mem = rwNewT(StreamMemory, 1, 0);
-		memcpy(mem, &fakemem, sizeof(StreamMemory));
-		if(mem->open(memargs->start, memargs->length))
-			return mem;
-		rwFree(mem);
-		return nil;
-	}
-	default:
-		assert(0 && "unknown type");
-		return nil;
-	}
+                {
+                        if (file->open((char*)pData, mode))
+                                return file;
+                }
+                rwFree(file);
+                return nil;
+        }
+        case rwSTREAMMEMORY:{
+                StreamMemory fakemem;
+                memargs = (RwMemory*)pData;
+                mem = rwNewT(StreamMemory, 1, 0);
+                memcpy(mem, &fakemem, sizeof(StreamMemory));
+                if(mem->open(memargs->start, memargs->length))
+                        return mem;
+                rwFree(mem);
+                return nil;
+        }
+        default:
+                assert(0 && "unknown type");
+                return nil;
+        }
 }
 RwBool RwStreamClose(RwStream * stream, void *pData) { stream->close(); rwFree(stream); return true; }
 RwUInt32 RwStreamRead(RwStream * stream, void *buffer, RwUInt32 length) { return stream->read8(buffer, length); }
@@ -411,7 +411,7 @@ RwStream *RwStreamWrite(RwStream * stream, const void *buffer, RwUInt32 length) 
 RwStream *RwStreamSkip(RwStream * stream, RwUInt32 offset) { stream->seek(offset); return stream; }
 
 RwBool RwStreamFindChunk(RwStream *stream, RwUInt32 type, RwUInt32 *lengthOut, RwUInt32 *versionOut)
-	{ return findChunk(stream, type, lengthOut, versionOut); }
+        { return findChunk(stream, type, lengthOut, versionOut); }
 
 
 
@@ -429,13 +429,13 @@ void RwIm2DVertexSetIntRGBA(RwIm2DVertex *vert, RwUInt8 red, RwUInt8 green, RwUI
 RwReal RwIm2DGetNearScreenZ(void) { return im2d::GetNearZ(); }
 RwReal RwIm2DGetFarScreenZ(void) { return im2d::GetFarZ(); }
 RwBool RwIm2DRenderLine(RwIm2DVertex *vertices, RwInt32 numVertices, RwInt32 vert1, RwInt32 vert2)
-	{ im2d::RenderLine(vertices, numVertices, vert1, vert2); return true; }
+        { im2d::RenderLine(vertices, numVertices, vert1, vert2); return true; }
 RwBool RwIm2DRenderTriangle(RwIm2DVertex *vertices, RwInt32 numVertices, RwInt32 vert1, RwInt32 vert2, RwInt32 vert3 )
-	{ im2d::RenderTriangle(vertices, numVertices, vert1, vert2, vert3); return true; }
+        { im2d::RenderTriangle(vertices, numVertices, vert1, vert2, vert3); return true; }
 RwBool RwIm2DRenderPrimitive(RwPrimitiveType primType, RwIm2DVertex *vertices, RwInt32 numVertices)
-	{ im2d::RenderPrimitive((PrimitiveType)primType, vertices, numVertices); return true; }
+        { im2d::RenderPrimitive((PrimitiveType)primType, vertices, numVertices); return true; }
 RwBool RwIm2DRenderIndexedPrimitive(RwPrimitiveType primType, RwIm2DVertex *vertices, RwInt32 numVertices, RwImVertexIndex *indices, RwInt32 numIndices)
-	{ im2d::RenderIndexedPrimitive((PrimitiveType)primType, vertices, numVertices, indices, numIndices); return true; }
+        { im2d::RenderIndexedPrimitive((PrimitiveType)primType, vertices, numVertices, indices, numIndices); return true; }
 
 
 void RwIm3DVertexSetPos(RwIm3DVertex *vert, RwReal x, RwReal y, RwReal z) { vert->setX(x); vert->setY(y); vert->setZ(z); }
@@ -446,11 +446,11 @@ void RwIm3DVertexSetRGBA(RwIm3DVertex *vert, RwUInt8 r, RwUInt8 g, RwUInt8 b, Rw
 void  *RwIm3DTransform(RwIm3DVertex *pVerts, RwUInt32 numVerts, RwMatrix *ltm, RwUInt32 flags) { im3d::Transform(pVerts, numVerts, ltm, flags); return pVerts; }
 RwBool RwIm3DEnd(void) { im3d::End(); return true; }
 RwBool RwIm3DRenderLine(RwInt32 vert1, RwInt32 vert2) {
-	RwImVertexIndex indices[2];
-	indices[0] = vert1;
-	indices[1] = vert2;
-	im3d::RenderIndexedPrimitive((PrimitiveType)PRIMTYPELINELIST, indices, 2);
-	return true;
+        RwImVertexIndex indices[2];
+        indices[0] = vert1;
+        indices[1] = vert2;
+        im3d::RenderIndexedPrimitive((PrimitiveType)PRIMTYPELINELIST, indices, 2);
+        return true;
 }
 RwBool RwIm3DRenderTriangle(RwInt32 vert1, RwInt32 vert2, RwInt32 vert3);
 RwBool RwIm3DRenderIndexedPrimitive(RwPrimitiveType primType, RwImVertexIndex *indices, RwInt32 numIndices) { im3d::RenderIndexedPrimitive((PrimitiveType)primType, indices, numIndices); return true; }
@@ -462,96 +462,96 @@ RwBool RwIm3DRenderPrimitive(RwPrimitiveType primType);
 
 RwBool RwRenderStateGet(RwRenderState state, void *value)
 {
-	uint32 *uival = (uint32*)value;
-	uint32 fog;
-	switch(state){
-	case rwRENDERSTATETEXTURERASTER: *(void**)value = GetRenderStatePtr(TEXTURERASTER); return true;
-	case rwRENDERSTATETEXTUREADDRESS: *uival = GetRenderState(TEXTUREADDRESS); return true;
-	case rwRENDERSTATETEXTUREADDRESSU: *uival = GetRenderState(TEXTUREADDRESSU); return true;
-	case rwRENDERSTATETEXTUREADDRESSV: *uival = GetRenderState(TEXTUREADDRESSV); return true;
-	case rwRENDERSTATETEXTUREPERSPECTIVE: *uival = 1; return true;
-	case rwRENDERSTATEZTESTENABLE: *uival = GetRenderState(ZTESTENABLE); return true;
-	case rwRENDERSTATESHADEMODE: *uival = rwSHADEMODEGOURAUD; return true;
-	case rwRENDERSTATEZWRITEENABLE: *uival = GetRenderState(ZWRITEENABLE); return true;
-	case rwRENDERSTATETEXTUREFILTER: *uival = GetRenderState(TEXTUREFILTER); return true;
-	case rwRENDERSTATESRCBLEND: *uival = GetRenderState(SRCBLEND); return true;
-	case rwRENDERSTATEDESTBLEND: *uival = GetRenderState(DESTBLEND); return true;
-	case rwRENDERSTATEVERTEXALPHAENABLE: *uival = GetRenderState(VERTEXALPHA); return true;
-	case rwRENDERSTATEBORDERCOLOR: *uival = 0; return true;
-	case rwRENDERSTATEFOGENABLE: *uival = GetRenderState(FOGENABLE); return true;
-	case rwRENDERSTATEFOGCOLOR:
-		// have to swap R and B here
-		fog = GetRenderState(FOGCOLOR);
-		*uival = (fog>>16)&0xFF;
-		*uival |= (fog&0xFF)<<16;
-		*uival |= fog&0xFF00;
-		*uival |= fog&0xFF000000;
-		return true;
-	case rwRENDERSTATEFOGTYPE: *uival = rwFOGTYPELINEAR; return true;
-	case rwRENDERSTATEFOGDENSITY: *(float*)value = 1.0f; return true;
-	case rwRENDERSTATECULLMODE: *uival = GetRenderState(CULLMODE); return true;
+        uint32 *uival = (uint32*)value;
+        uint32 fog;
+        switch(state){
+        case rwRENDERSTATETEXTURERASTER: *(void**)value = GetRenderStatePtr(TEXTURERASTER); return true;
+        case rwRENDERSTATETEXTUREADDRESS: *uival = GetRenderState(TEXTUREADDRESS); return true;
+        case rwRENDERSTATETEXTUREADDRESSU: *uival = GetRenderState(TEXTUREADDRESSU); return true;
+        case rwRENDERSTATETEXTUREADDRESSV: *uival = GetRenderState(TEXTUREADDRESSV); return true;
+        case rwRENDERSTATETEXTUREPERSPECTIVE: *uival = 1; return true;
+        case rwRENDERSTATEZTESTENABLE: *uival = GetRenderState(ZTESTENABLE); return true;
+        case rwRENDERSTATESHADEMODE: *uival = rwSHADEMODEGOURAUD; return true;
+        case rwRENDERSTATEZWRITEENABLE: *uival = GetRenderState(ZWRITEENABLE); return true;
+        case rwRENDERSTATETEXTUREFILTER: *uival = GetRenderState(TEXTUREFILTER); return true;
+        case rwRENDERSTATESRCBLEND: *uival = GetRenderState(SRCBLEND); return true;
+        case rwRENDERSTATEDESTBLEND: *uival = GetRenderState(DESTBLEND); return true;
+        case rwRENDERSTATEVERTEXALPHAENABLE: *uival = GetRenderState(VERTEXALPHA); return true;
+        case rwRENDERSTATEBORDERCOLOR: *uival = 0; return true;
+        case rwRENDERSTATEFOGENABLE: *uival = GetRenderState(FOGENABLE); return true;
+        case rwRENDERSTATEFOGCOLOR:
+                // have to swap R and B here
+                fog = GetRenderState(FOGCOLOR);
+                *uival = (fog>>16)&0xFF;
+                *uival |= (fog&0xFF)<<16;
+                *uival |= fog&0xFF00;
+                *uival |= fog&0xFF000000;
+                return true;
+        case rwRENDERSTATEFOGTYPE: *uival = rwFOGTYPELINEAR; return true;
+        case rwRENDERSTATEFOGDENSITY: *(float*)value = 1.0f; return true;
+        case rwRENDERSTATECULLMODE: *uival = GetRenderState(CULLMODE); return true;
 
-	// all unsupported
-	case rwRENDERSTATEFOGTABLE:
-	case rwRENDERSTATEALPHAPRIMITIVEBUFFER:
+        // all unsupported
+        case rwRENDERSTATEFOGTABLE:
+        case rwRENDERSTATEALPHAPRIMITIVEBUFFER:
 
-	case rwRENDERSTATESTENCILENABLE:
-	case rwRENDERSTATESTENCILFAIL:
-	case rwRENDERSTATESTENCILZFAIL:
-	case rwRENDERSTATESTENCILPASS:
-	case rwRENDERSTATESTENCILFUNCTION:
-	case rwRENDERSTATESTENCILFUNCTIONREF:
-	case rwRENDERSTATESTENCILFUNCTIONMASK:
-	case rwRENDERSTATESTENCILFUNCTIONWRITEMASK:
-	default:
-		return false;
-	}
+        case rwRENDERSTATESTENCILENABLE:
+        case rwRENDERSTATESTENCILFAIL:
+        case rwRENDERSTATESTENCILZFAIL:
+        case rwRENDERSTATESTENCILPASS:
+        case rwRENDERSTATESTENCILFUNCTION:
+        case rwRENDERSTATESTENCILFUNCTIONREF:
+        case rwRENDERSTATESTENCILFUNCTIONMASK:
+        case rwRENDERSTATESTENCILFUNCTIONWRITEMASK:
+        default:
+                return false;
+        }
 }
 RwBool RwRenderStateSet(RwRenderState state, void *value)
 {
-	uint32 uival = (uintptr)value;
-	uint32 fog;
-	switch(state){
-	case rwRENDERSTATETEXTURERASTER: SetRenderStatePtr(TEXTURERASTER, value); return true;
-	case rwRENDERSTATETEXTUREADDRESS: SetRenderState(TEXTUREADDRESS, uival); return true;
-	case rwRENDERSTATETEXTUREADDRESSU: SetRenderState(TEXTUREADDRESSU, uival); return true;
-	case rwRENDERSTATETEXTUREADDRESSV: SetRenderState(TEXTUREADDRESSV, uival); return true;
-	case rwRENDERSTATETEXTUREPERSPECTIVE: return true;
-	case rwRENDERSTATEZTESTENABLE: SetRenderState(ZTESTENABLE, uival); return true;
-	case rwRENDERSTATESHADEMODE: return true;
-	case rwRENDERSTATEZWRITEENABLE: SetRenderState(ZWRITEENABLE, uival); return true;
-	case rwRENDERSTATETEXTUREFILTER: SetRenderState(TEXTUREFILTER, uival); return true;
-	case rwRENDERSTATESRCBLEND: SetRenderState(SRCBLEND, uival); return true;
-	case rwRENDERSTATEDESTBLEND: SetRenderState(DESTBLEND, uival); return true;
-	case rwRENDERSTATEVERTEXALPHAENABLE: SetRenderState(VERTEXALPHA, uival); return true;
-	case rwRENDERSTATEBORDERCOLOR: return true;
-	case rwRENDERSTATEFOGENABLE: SetRenderState(FOGENABLE, uival); return true;
-	case rwRENDERSTATEFOGCOLOR:
-		// have to swap R and B here
-		fog = (uival>>16)&0xFF;
-		fog |= (uival&0xFF)<<16;
-		fog |= uival&0xFF00;
-		fog |= uival&0xFF000000;
-		SetRenderState(FOGCOLOR, fog);
-		return true;
-	case rwRENDERSTATEFOGTYPE: return true;
-	case rwRENDERSTATEFOGDENSITY: return true;
-	case rwRENDERSTATEFOGTABLE: return true;
-	case rwRENDERSTATEALPHAPRIMITIVEBUFFER: return true;
-	case rwRENDERSTATECULLMODE: SetRenderState(CULLMODE, uival); return true;
+        uint32 uival = (uintptr)value;
+        uint32 fog;
+        switch(state){
+        case rwRENDERSTATETEXTURERASTER: SetRenderStatePtr(TEXTURERASTER, value); return true;
+        case rwRENDERSTATETEXTUREADDRESS: SetRenderState(TEXTUREADDRESS, uival); return true;
+        case rwRENDERSTATETEXTUREADDRESSU: SetRenderState(TEXTUREADDRESSU, uival); return true;
+        case rwRENDERSTATETEXTUREADDRESSV: SetRenderState(TEXTUREADDRESSV, uival); return true;
+        case rwRENDERSTATETEXTUREPERSPECTIVE: return true;
+        case rwRENDERSTATEZTESTENABLE: SetRenderState(ZTESTENABLE, uival); return true;
+        case rwRENDERSTATESHADEMODE: return true;
+        case rwRENDERSTATEZWRITEENABLE: SetRenderState(ZWRITEENABLE, uival); return true;
+        case rwRENDERSTATETEXTUREFILTER: SetRenderState(TEXTUREFILTER, uival); return true;
+        case rwRENDERSTATESRCBLEND: SetRenderState(SRCBLEND, uival); return true;
+        case rwRENDERSTATEDESTBLEND: SetRenderState(DESTBLEND, uival); return true;
+        case rwRENDERSTATEVERTEXALPHAENABLE: SetRenderState(VERTEXALPHA, uival); return true;
+        case rwRENDERSTATEBORDERCOLOR: return true;
+        case rwRENDERSTATEFOGENABLE: SetRenderState(FOGENABLE, uival); return true;
+        case rwRENDERSTATEFOGCOLOR:
+                // have to swap R and B here
+                fog = (uival>>16)&0xFF;
+                fog |= (uival&0xFF)<<16;
+                fog |= uival&0xFF00;
+                fog |= uival&0xFF000000;
+                SetRenderState(FOGCOLOR, fog);
+                return true;
+        case rwRENDERSTATEFOGTYPE: return true;
+        case rwRENDERSTATEFOGDENSITY: return true;
+        case rwRENDERSTATEFOGTABLE: return true;
+        case rwRENDERSTATEALPHAPRIMITIVEBUFFER: return true;
+        case rwRENDERSTATECULLMODE: SetRenderState(CULLMODE, uival); return true;
 
-	// all unsupported
-	case rwRENDERSTATESTENCILENABLE:
-	case rwRENDERSTATESTENCILFAIL:
-	case rwRENDERSTATESTENCILZFAIL:
-	case rwRENDERSTATESTENCILPASS:
-	case rwRENDERSTATESTENCILFUNCTION:
-	case rwRENDERSTATESTENCILFUNCTIONREF:
-	case rwRENDERSTATESTENCILFUNCTIONMASK:
-	case rwRENDERSTATESTENCILFUNCTIONWRITEMASK:
-	default:
-		return true;
-	}
+        // all unsupported
+        case rwRENDERSTATESTENCILENABLE:
+        case rwRENDERSTATESTENCILFAIL:
+        case rwRENDERSTATESTENCILZFAIL:
+        case rwRENDERSTATESTENCILPASS:
+        case rwRENDERSTATESTENCILFUNCTION:
+        case rwRENDERSTATESTENCILFUNCTIONREF:
+        case rwRENDERSTATESTENCILFUNCTIONMASK:
+        case rwRENDERSTATESTENCILFUNCTIONWRITEMASK:
+        default:
+                return true;
+        }
 }
 
 static rw::MemoryFunctions gMemfuncs;
@@ -563,31 +563,31 @@ static void *reallocWrap(void *p, size_t sz, uint32 hint) { return real_realloc(
 
 // WARNING: unused parameters
 RwBool RwEngineInit(RwMemoryFunctions *memFuncs, RwUInt32 initFlags, RwUInt32 resArenaSize) {
-	if(memFuncs){
-		real_malloc = memFuncs->rwmalloc;
-		real_realloc = memFuncs->rwrealloc;
-		gMemfuncs.rwmalloc = mallocWrap;
-		gMemfuncs.rwrealloc = reallocWrap;
-		gMemfuncs.rwfree = memFuncs->rwfree;
-		Engine::init(&gMemfuncs);
-	}else{
-		Engine::init(nil);
-	}
-	return true;
+        if(memFuncs){
+                real_malloc = memFuncs->rwmalloc;
+                real_realloc = memFuncs->rwrealloc;
+                gMemfuncs.rwmalloc = mallocWrap;
+                gMemfuncs.rwrealloc = reallocWrap;
+                gMemfuncs.rwfree = memFuncs->rwfree;
+                Engine::init(&gMemfuncs);
+        }else{
+                Engine::init(nil);
+        }
+        return true;
 }
 // TODO: this is platform dependent
 RwBool RwEngineOpen(RwEngineOpenParams *initParams) {
-	static EngineOpenParams openParams;
+        static EngineOpenParams openParams;
 #ifdef RW_D3D9
-	openParams.window = (HWND)initParams->displayID;
+        openParams.window = (HWND)initParams->displayID;
 #else
-	openParams = *(EngineOpenParams*)initParams->displayID;
+        openParams = *(EngineOpenParams*)initParams->displayID;
 #endif
-	return Engine::open(&openParams);
+        return Engine::open(&openParams);
 }
 RwBool RwEngineStart(void) {
-	rw::d3d::isP8supported = false;
-	return Engine::start();
+        rw::d3d::isP8supported = false;
+        return Engine::start();
 }
 RwBool RwEngineStop(void) { Engine::stop(); return true; }
 RwBool RwEngineClose(void) { Engine::close(); return true; }
@@ -596,16 +596,14 @@ RwInt32 RwEngineRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectCo
 RwInt32 RwEngineGetPluginOffset(RwUInt32 pluginID);
 RwInt32 RwEngineGetNumSubSystems(void) { return Engine::getNumSubSystems(); }
 RwSubSystemInfo *RwEngineGetSubSystemInfo(RwSubSystemInfo *subSystemInfo, RwInt32 subSystemIndex)
-	{ return Engine::getSubSystemInfo(subSystemInfo, subSystemIndex); }
+        { return Engine::getSubSystemInfo(subSystemInfo, subSystemIndex); }
 RwInt32 RwEngineGetCurrentSubSystem(void) { return Engine::getCurrentSubSystem(); }
 RwBool RwEngineSetSubSystem(RwInt32 subSystemIndex) { return Engine::setSubSystem(subSystemIndex); }
 RwInt32 RwEngineGetNumVideoModes(void) { return Engine::getNumVideoModes(); }
 RwVideoMode *RwEngineGetVideoModeInfo(RwVideoMode *modeinfo, RwInt32 modeIndex)
-	{ return Engine::getVideoModeInfo(modeinfo, modeIndex); }
+        { return Engine::getVideoModeInfo(modeinfo, modeIndex); }
 RwInt32 RwEngineGetCurrentVideoMode(void) { return Engine::getCurrentVideoMode(); }
 RwBool RwEngineSetVideoMode(RwInt32 modeIndex) { return Engine::setVideoMode(modeIndex); }
-RwInt32 RwEngineGetRenderScale(void) { return Engine::getRenderScale(); }
-RwBool RwEngineSetRenderScale(RwInt32 percent) { return Engine::setRenderScale(percent); }
 RwInt32 RwEngineGetTextureMemorySize(void);
 RwInt32 RwEngineGetMaxTextureSize(void);
 
@@ -688,9 +686,9 @@ RwInt32 RpGeometryGetNumMorphTargets(const RpGeometry *geometry);
 RpMorphTarget  *RpGeometryGetMorphTarget(const RpGeometry *geometry, RwInt32 morphTarget) { return &geometry->morphTargets[morphTarget]; }
 RwRGBA  *RpGeometryGetPreLightColors(const RpGeometry *geometry) { return geometry->colors; }
 RwTexCoords  *RpGeometryGetVertexTexCoords(const RpGeometry *geometry, RwTextureCoordinateIndex uvIndex) {
-	if(uvIndex == rwNARWTEXTURECOORDINATEINDEX)
-		return nil;
-	return geometry->texCoords[uvIndex-rwTEXTURECOORDINATEINDEX0];
+        if(uvIndex == rwNARWTEXTURECOORDINATEINDEX)
+                return nil;
+        return geometry->texCoords[uvIndex-rwTEXTURECOORDINATEINDEX0];
 }
 RwInt32 RpGeometryGetNumTexCoordSets(const RpGeometry *geometry) { return geometry->numTexCoordSets; }
 RwInt32 RpGeometryGetNumVertices (const RpGeometry *geometry) { return geometry->numVertices; }
@@ -700,25 +698,25 @@ RpTriangle  *RpGeometryGetTriangles(const RpGeometry *geometry) { return geometr
 RwInt32 RpGeometryGetNumTriangles(const RpGeometry *geometry) { return geometry->numTriangles; }
 RpMaterial  *RpGeometryGetMaterial(const RpGeometry *geometry, RwInt32 matNum) { return geometry->matList.materials[matNum]; }
 const RpGeometry  *RpGeometryTriangleSetVertexIndices(const RpGeometry *geometry, RpTriangle *triangle, RwUInt16 vert1, RwUInt16 vert2, RwUInt16 vert3)
-	{ triangle->v[0] = vert1; triangle->v[1] = vert2; triangle->v[2] = vert3; return geometry; }
+        { triangle->v[0] = vert1; triangle->v[1] = vert2; triangle->v[2] = vert3; return geometry; }
 RpGeometry  *RpGeometryTriangleSetMaterial(RpGeometry *geometry, RpTriangle *triangle, RpMaterial *material) {
-	int id = geometry->matList.findIndex(material);
-	if(id < 0)
-		id = geometry->matList.appendMaterial(material);
-	if(id < 0)
-		return nil;
-	triangle->matId = id;
-	return geometry;
+        int id = geometry->matList.findIndex(material);
+        if(id < 0)
+                id = geometry->matList.appendMaterial(material);
+        if(id < 0)
+                return nil;
+        triangle->matId = id;
+        return geometry;
 }
 const RpGeometry  *RpGeometryTriangleGetVertexIndices(const RpGeometry *geometry, const RpTriangle *triangle, RwUInt16 *vert1, RwUInt16 *vert2, RwUInt16 *vert3);
 RpMaterial   *RpGeometryTriangleGetMaterial(const RpGeometry *geometry, const RpTriangle *triangle);
 RwInt32 RpGeometryGetNumMaterials(const RpGeometry *geometry);
 RpGeometry  *RpGeometryForAllMaterials(RpGeometry *geometry, RpMaterialCallBack fpCallBack, void *pData) {
-	int i;
-	for(i = 0; i < geometry->matList.numMaterials; i++)
-		if(fpCallBack(geometry->matList.materials[i], pData) == nil)
-			break;
-	return geometry;
+        int i;
+        for(i = 0; i < geometry->matList.numMaterials; i++)
+                if(fpCallBack(geometry->matList.materials[i], pData) == nil)
+                        break;
+        return geometry;
 }
 //const RpGeometry  *RpGeometryForAllMeshes(const RpGeometry *geometry, RpMeshCallBack fpCallBack, void *pData);
 RwInt32 RpGeometryRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB, RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB);
@@ -742,10 +740,10 @@ RpGeometry *_rpGeometrySetSurfaceProperties(RpGeometry *geometry, const RwSurfac
 RwFrame *RpClumpGetFrame(const RpClump * clump) { return clump->getFrame(); }
 RpClump *RpClumpSetFrame(RpClump * clump, RwFrame * frame) { clump->setFrame(frame); return clump; }
 RpClump *RpClumpForAllAtomics(RpClump * clump, RpAtomicCallBack callback, void *pData) {
-	FORLIST(lnk, clump->atomics)
-		if(callback(Atomic::fromClump(lnk), pData) == nil)
-			break;
-	return clump;
+        FORLIST(lnk, clump->atomics)
+                if(callback(Atomic::fromClump(lnk), pData) == nil)
+                        break;
+        return clump;
 }
 RpClump *RpClumpForAllLights(RpClump * clump, RpLightCallBack callback, void *pData);
 RpClump *RpClumpForAllCameras(RpClump * clump, RwCameraCallBack callback, void *pData);
@@ -768,9 +766,9 @@ RwInt32 RpClumpGetNumAtomics(RpClump * clump) { return clump->countAtomics(); }
 RpClump *RpClumpStreamRead(RwStream * stream) { return rw::Clump::streamRead(stream); }
 //RpClump *RpClumpStreamWrite(RpClump * clump, RwStream * stream);
 RwInt32 RpClumpRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB, RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)
-	{ return Clump::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
+        { return Clump::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
 RwInt32 RpClumpRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack  readCB, RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB)
-	{ return Clump::registerPluginStream(pluginID, readCB, (StreamWrite)writeCB, (StreamGetSize)getSizeCB); }
+        { return Clump::registerPluginStream(pluginID, readCB, (StreamWrite)writeCB, (StreamGetSize)getSizeCB); }
 //RwInt32 RpClumpSetStreamAlwaysCallBack(RwUInt32 pluginID, RwPluginDataChunkAlwaysCallBack alwaysCB);
 //RwInt32 RpClumpGetPluginOffset(RwUInt32 pluginID);
 //RwBool RpClumpValidatePlugins(const RpClump * clump);
@@ -799,7 +797,7 @@ RpAtomicCallBackRender RpAtomicGetRenderCallBack(const RpAtomic * atomic) { retu
 //RpAtomic *RpAtomicStreamRead(RwStream * stream);
 //RpAtomic *RpAtomicStreamWrite(RpAtomic * atomic, RwStream * stream);
 RwInt32 RpAtomicRegisterPlugin(RwInt32 size, RwUInt32 pluginID, RwPluginObjectConstructor constructCB, RwPluginObjectDestructor destructCB, RwPluginObjectCopy copyCB)
-	{ return Atomic::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
+        { return Atomic::registerPlugin(size, pluginID, constructCB, destructCB, (CopyConstructor)copyCB); }
 //RwInt32 RpAtomicRegisterPluginStream(RwUInt32 pluginID, RwPluginDataChunkReadCallBack readCB, RwPluginDataChunkWriteCallBack writeCB, RwPluginDataChunkGetSizeCallBack getSizeCB);
 //RwInt32 RpAtomicSetStreamAlwaysCallBack(RwUInt32 pluginID, RwPluginDataChunkAlwaysCallBack alwaysCB);
 //RwInt32 RpAtomicSetStreamRightsCallBack(RwUInt32 pluginID, RwPluginDataChunkRightsCallBack rightsCB);
@@ -814,14 +812,14 @@ RpWorld     *RpWorldCreate(RwBBox * boundingBox) { return World::create(); }
 RwBool       RpWorldDestroy(RpWorld * world) { world->destroy(); return true; }
 
 RwBool       RpWorldPluginAttach(void) {
-	registerMeshPlugin();
-	registerNativeDataPlugin();
-	registerAtomicRightsPlugin();
-	registerMaterialRightsPlugin();
+        registerMeshPlugin();
+        registerNativeDataPlugin();
+        registerAtomicRightsPlugin();
+        registerMaterialRightsPlugin();
 
-	// not sure if this goes here
-	rw::xbox::registerVertexFormatPlugin();
-	return true;
+        // not sure if this goes here
+        rw::xbox::registerVertexFormatPlugin();
+        return true;
 }
 
 RpWorld *RpWorldRemoveCamera(RpWorld *world, RwCamera *camera) { world->removeCamera(camera); return world; }
@@ -847,41 +845,41 @@ RpAtomic *RpMatFXAtomicEnableEffects( RpAtomic *atomic ) { MatFX::enableEffects(
 RpMatFXMaterialFlags RpMatFXMaterialGetEffects( const RpMaterial *material ){ return (RpMatFXMaterialFlags)MatFX::getEffects(material); }
 RpMaterial *RpMatFXMaterialSetEffects( RpMaterial *material, RpMatFXMaterialFlags flags ) { MatFX::setEffects(material, (uint32)flags); return material; }
 RpMaterial *RpMatFXMaterialSetupEnvMap( RpMaterial *material, RwTexture *texture, RwFrame *frame, RwBool useFrameBufferAlpha, RwReal coef ) {
-	MatFX *mfx = MatFX::get(material);
-	mfx->setEnvTexture(texture);
-	mfx->setEnvFrame(frame);
-	mfx->setEnvCoefficient(coef);
-	return material;
+        MatFX *mfx = MatFX::get(material);
+        mfx->setEnvTexture(texture);
+        mfx->setEnvFrame(frame);
+        mfx->setEnvCoefficient(coef);
+        return material;
 }
 RpMaterial *RpMatFXMaterialSetEnvMapFrame( RpMaterial *material, RwFrame *frame )
 {
-	MatFX *mfx = MatFX::get(material);
-	mfx->setEnvFrame(frame);
-	return material;
+        MatFX *mfx = MatFX::get(material);
+        mfx->setEnvFrame(frame);
+        return material;
 }
 RpMaterial *RpMatFXMaterialSetEnvMapFrameBufferAlpha( RpMaterial *material, RwBool useFrameBufferAlpha )
 {
-	MatFX *mfx = MatFX::get(material);
-	mfx->setEnvFBAlpha(useFrameBufferAlpha);
-	return material;
+        MatFX *mfx = MatFX::get(material);
+        mfx->setEnvFBAlpha(useFrameBufferAlpha);
+        return material;
 }
 RpMaterial *RpMatFXMaterialSetEnvMapCoefficient( RpMaterial *material, RwReal coef )
 {
-	MatFX *mfx = MatFX::get(material);
-	mfx->setEnvCoefficient(coef);
-	return material;
+        MatFX *mfx = MatFX::get(material);
+        mfx->setEnvCoefficient(coef);
+        return material;
 }
 RwReal RpMatFXMaterialGetEnvMapCoefficient( const RpMaterial *material )
 {
-	MatFX *mfx = MatFX::get(material);
-	return mfx->getEnvCoefficient();
+        MatFX *mfx = MatFX::get(material);
+        return mfx->getEnvCoefficient();
 }
 
 
 
 RwBool RpHAnimPluginAttach(void) {
-	registerHAnimPlugin();
-	return true;
+        registerHAnimPlugin();
+        return true;
 }
 
 RwInt32 RpHAnimFrameGetID(RwFrame *frame) { return HAnimData::get(frame)->id; }
@@ -900,7 +898,7 @@ RwMatrix *RpHAnimHierarchyGetMatrixArray(RpHAnimHierarchy *hierarchy) { return h
 RwBool RpHAnimHierarchyUpdateMatrices(RpHAnimHierarchy *hierarchy) { hierarchy->updateMatrices(); return true; }
 
 RpHAnimAnimation *RpHAnimAnimationCreate(RwInt32 typeID, RwInt32 numFrames, RwInt32 flags, RwReal duration)
-	{ return Animation::create(AnimInterpolatorInfo::find(typeID), numFrames, flags, duration); }
+        { return Animation::create(AnimInterpolatorInfo::find(typeID), numFrames, flags, duration); }
 RpHAnimAnimation  *RpHAnimAnimationDestroy(RpHAnimAnimation *animation) { animation->destroy(); return animation; }
 RpHAnimAnimation  *RpHAnimAnimationStreamRead(RwStream *stream) { return Animation::streamRead(stream); }
 
@@ -910,8 +908,8 @@ RpHAnimAnimation  *RpHAnimAnimationStreamRead(RwStream *stream) { return Animati
 
 
 RwBool RpSkinPluginAttach(void) {
-	registerSkinPlugin();
-	return true;
+        registerSkinPlugin();
+        return true;
 }
 
 RwUInt32 RpSkinGetNumBones( RpSkin *skin ) { return skin->numBones; }
@@ -928,35 +926,35 @@ RwImage *
 RtBMPImageWrite(RwImage *image, const RwChar *imageName)
 {
 #ifndef _WIN32
-	char *r = casepath(imageName);
-	if (r) {
-		rw::writeBMP(image, r);
-		free(r);
-	} else {
-		rw::writeBMP(image, imageName);
-	}
-	
+        char *r = casepath(imageName);
+        if (r) {
+                rw::writeBMP(image, r);
+                free(r);
+        } else {
+                rw::writeBMP(image, imageName);
+        }
+        
 #else
-	rw::writeBMP(image, imageName);
+        rw::writeBMP(image, imageName);
 #endif
-	return image;
+        return image;
 }
 RwImage *
 RtBMPImageRead(const RwChar *imageName)
 {
 #ifndef _WIN32
-	RwImage *image;
-	char *r = casepath(imageName);
-	if (r) {
-		image = rw::readBMP(r);
-		free(r);
-	} else {
-		image = rw::readBMP(imageName);
-	}
-	return image;
+        RwImage *image;
+        char *r = casepath(imageName);
+        if (r) {
+                image = rw::readBMP(r);
+                free(r);
+        } else {
+                image = rw::readBMP(imageName);
+        }
+        return image;
 
 #else
-	return rw::readBMP(imageName);
+        return rw::readBMP(imageName);
 #endif
 }
 
@@ -965,35 +963,35 @@ RwImage *
 RtPNGImageWrite(RwImage *image, const RwChar *imageName)
 {
 #ifndef _WIN32
-	char *r = casepath(imageName);
-	if (r) {
-		rw::writePNG(image, r);
-		free(r);
-	} else {
-		rw::writePNG(image, imageName);
-	}
-	
+        char *r = casepath(imageName);
+        if (r) {
+                rw::writePNG(image, r);
+                free(r);
+        } else {
+                rw::writePNG(image, imageName);
+        }
+        
 #else
-	rw::writePNG(image, imageName);
+        rw::writePNG(image, imageName);
 #endif
-	return image;
+        return image;
 }
 RwImage *
 RtPNGImageRead(const RwChar *imageName)
 {
 #ifndef _WIN32
-	RwImage *image;
-	char *r = casepath(imageName);
-	if (r) {
-		image = rw::readPNG(r);
-		free(r);
-	} else {
-		image = rw::readPNG(imageName);
-	}
-	return image;
+        RwImage *image;
+        char *r = casepath(imageName);
+        if (r) {
+                image = rw::readPNG(r);
+                free(r);
+        } else {
+                image = rw::readPNG(imageName);
+        }
+        return image;
 
 #else
-	return rw::readPNG(imageName);
+        return rw::readPNG(imageName);
 #endif
 }
 

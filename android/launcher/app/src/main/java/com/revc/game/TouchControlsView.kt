@@ -83,18 +83,18 @@ class TouchControlsView(context: Context) : View(context) {
         private const val MIN_SCALE = 0.5f
         private const val MAX_SCALE = 1.8f
 
-        // Internal render resolution (see DEVICE{GET,SET}RENDERSCALE, wired up
-        // through librw's GL3/SDL2 backend): a performance/sharpness tradeoff,
-        // independent of everything else here. 100 = native. Persisted globally
-        // (not per-context like the layout customization above).
+        // Internal render resolution: a performance/sharpness tradeoff,
+        // independent of everything else here. 100 = native.
         //
-        // UI disabled for now: on-device testing showed visible flicker when
-        // changing it (still not root-caused -- possibly MIUI's Game Turbo
-        // overlay fighting for the same top-right corner, possibly something
-        // in our own blit path; needs to be reproduced without that overlay in
-        // the way before it's trusted). The native engine plumbing stays in
-        // (dead code, only reachable from here) so it doesn't need re-doing
-        // once it's actually root-caused -- just flip this back to true.
+        // NEVER functional, and now known to be unimplementable as-is: the
+        // wrappers it needed (RwEngineGet/SetRenderScale -> rw::Engine::get/
+        // setRenderScale) were removed from fake.cpp because no public librw
+        // -- including the pinned vendor/librw -- ever had that API (the
+        // original author built against a private librw patch), and the
+        // Java-side native methods (nativeSetRenderScale/nativeGetRenderScale)
+        // never had C++ implementations either. Resurrecting this requires
+        // wiring the whole chain from scratch: a librw that supports a scaled
+        // framebuffer, a native bridge, and this UI. Keep this off until then.
         private const val RENDER_SCALE_UI_ENABLED = false
         private const val PREF_RENDER_SCALE = "render_scale_percent"
         private const val RENDER_SCALE_MIN = 25
