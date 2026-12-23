@@ -24,16 +24,16 @@ jobs:
         working-directory: android/launcher
 
     steps:
-      - name: Parse tag into version metadata
-        id: tag
-        working-directory: ${{ github.workspace }}
-        run: python3 .github/scripts/parse_tag.py
-
       - name: Checkout (with submodules, full history for git describe)
         uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
+
+      - name: Parse tag into version metadata
+        id: tag
+        working-directory: ${{ github.workspace }}
+        run: python3 .github/scripts/parse_tag.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
