@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <paths>
-<external-path
-    name="external_download" path="." />
+    <!-- Pre-existing: exposes external storage roots (used for game-file
+         sharing flows before the reborn updater). -->
+    <external-path
+        name="external_download" path="." />
+
+    <!-- In-app updater: APKs land in
+         Android/data/com.revc.game/files/Download (app-scoped, no permission
+         needed to write, FileProvider-exposed for the installer). -->
+    <external-files-path
+        name="update_downloads" path="Download/" />
 </paths>
