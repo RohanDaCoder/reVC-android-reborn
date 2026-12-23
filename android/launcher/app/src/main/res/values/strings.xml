@@ -21,6 +21,7 @@
     <!-- Crash handler -->
     <string name="crash_title">reVC ran into a problem</string>
     <string name="crash_unknown_reason">Unknown error</string>
+    <string name="crash_previous_session">The game closed unexpectedly during the previous session.</string>
     <string name="crash_log_label">Crash log</string>
     <string name="crash_log_unavailable">No crash log was saved</string>
     <string name="crash_copy">Copy details</string>

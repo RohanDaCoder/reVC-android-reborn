@@ -25,13 +25,19 @@ import java.io.IOException
  * fork()ed child. Both pass the reason as an intent extra and the crash_log.txt
  * path for the full details.
  *
- * Runs in its own task over the dead game; Close and Restart are both in
- * charge of actually ending the process.
+ * A third road is the launcher: after a native crash the "am start" popup is
+ * best effort, so MainActivity checks for an unshown report on the next start
+ * and opens this in MODE_REPORT -- the process is healthy in that case, so
+ * there is no Restart button and Close simply finishes the dialog.
+ *
+ * In the dying-process modes it runs in its own task over the dead game;
+ * Close and Restart are both in charge of actually ending the process.
  */
 class CrashDialogActivity : ComponentActivity() {
 
     private var crashFile: File? = null
     private var reason: String = ""
+    private var reportMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +51,8 @@ class CrashDialogActivity : ComponentActivity() {
             ?.takeIf { it.isNotBlank() }
             ?.let(::File)
 
+        reportMode = intent.getStringExtra(EXTRA_MODE) == MODE_REPORT
+
         val logPath = crashFile?.absolutePath ?: getString(R.string.crash_log_unavailable)
 
         setContent {
@@ -53,7 +61,7 @@ class CrashDialogActivity : ComponentActivity() {
                 logPath = if (crashFile != null) logPath else null,
                 callbacks = CrashScreen.Callbacks(
                     onCopy = { copyDetails() },
-                    onRestart = { restartApp() },
+                    onRestart = if (reportMode) null else { { restartApp() } },
                     onClose = { closeApp() },
                 ),
             )
@@ -107,9 +115,14 @@ class CrashDialogActivity : ComponentActivity() {
 
     /**
      * The crashed process behind this dialog is beyond saving (its state is
-     * exactly what the popup is about), so leaving is a hard exit.
+     * exactly what the popup is about), so leaving is a hard exit. In report
+     * mode the process is healthy: closing just returns to the launcher.
      */
     private fun exit() {
+        if (reportMode) {
+            finish()
+            return
+        }
         finishAffinity()
         Runtime.getRuntime().exit(0)
     }
@@ -117,6 +130,10 @@ class CrashDialogActivity : ComponentActivity() {
     companion object {
         const val EXTRA_REASON = "reason"
         const val EXTRA_FILE = "file"
+
+        /** [EXTRA_MODE] value: reporting a crash from a previous session. */
+        const val EXTRA_MODE = "mode"
+        const val MODE_REPORT = "report"
 
         private const val MAX_DETAIL_CHARS = 8000
     }

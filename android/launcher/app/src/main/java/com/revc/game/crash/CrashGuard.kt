@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Looper
 import com.revc.game.GameActivity
+import com.revc.game.R
 import com.revc.game.ReVcLog
 import java.io.File
 import java.io.PrintWriter
@@ -30,12 +31,21 @@ import java.util.Locale
  *
  * Native crashes (SIGSEGV & friends) never arrive here; they are caught by
  * the engine's signal handler in src/skel/android/signalhandler/SignalHandler.cpp,
- * which launches the same dialog through "am start".
+ * which writes a report to the same crash_log.txt and launches the same dialog
+ * through "am start". That at-crash-time popup is best effort (the fork+exec
+ * path is not guaranteed on every Android version), so the launcher also
+ * checks [pendingNativeReport] on start and shows the report once there.
  */
 object CrashGuard {
 
     /** 1 MB: crash_log.txt is append-only, so cap it to keep the folder tidy. */
     private const val MAX_LOG_BYTES = 1024 * 1024
+
+    private const val PREFS_NAME = "revc_crash_guard"
+    private const val PREF_NATIVE_REPORT_SIZE = "native_report_size"
+
+    /** Only the tail of crash_log.txt is scanned for the reason line. */
+    private const val TAIL_CHARS = 8192
 
     @Volatile
     private var installed = false
@@ -158,6 +168,60 @@ object CrashGuard {
     private fun File.appendCapped(text: String) {
         if (exists() && length() > MAX_LOG_BYTES) delete()
         appendText(text)
+    }
+
+    // --- Native crash reports (previous session) ---------------------------------
+
+    /**
+     * The crash log the native signal handler appends to (same file Java
+     * reports go to). Null when it does not exist / the folder is unreadable.
+     */
+    fun nativeReportFile(context: Context): File? = try {
+        GameActivity.getGameDir().resolve("crash_log.txt").takeIf { it.exists() }
+    } catch (ignored: Exception) {
+        null
+    }
+
+    /**
+     * The last native crash report, unless it was already shown: the log is
+     * append-only, so its current size doubles as the "already seen" marker.
+     * Returns a one-line reason (the "signal:" line the handler writes), or
+     * null when there is nothing new to show.
+     */
+    fun pendingNativeReport(context: Context): String? {
+        val file = nativeReportFile(context) ?: return null
+        return try {
+            val size = file.length()
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (size == 0L || size == prefs.getLong(PREF_NATIVE_REPORT_SIZE, -1L)) return null
+            extractReason(file)
+                ?: context.getString(R.string.crash_previous_session)
+        } catch (ignored: Exception) {
+            null
+        }
+    }
+
+    /** Records the current report as shown; call right after displaying it. */
+    fun markNativeReportShown(context: Context) {
+        try {
+            nativeReportFile(context)?.let {
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putLong(PREF_NATIVE_REPORT_SIZE, it.length())
+                    .apply()
+            }
+        } catch (ignored: Exception) {
+        }
+    }
+
+    /** The "signal: ..." (or header) line of the last native report. */
+    private fun extractReason(file: File): String? = try {
+        val text = file.readText()
+        val tail = if (text.length > TAIL_CHARS) text.substring(text.length - TAIL_CHARS) else text
+        tail.lineSequence().lastOrNull { it.startsWith("signal: ") }
+            ?: tail.lineSequence().lastOrNull { it.startsWith("==== reVC native crash") }
+    } catch (ignored: Exception) {
+        null
     }
 
     private fun versionName(context: Context): String {

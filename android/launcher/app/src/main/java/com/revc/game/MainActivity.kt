@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.revc.game.crash.CrashDialogActivity
 import com.revc.game.crash.CrashGuard
 import com.revc.game.ui.screens.LauncherScreen
 import com.revc.game.update.UpdateActivity
@@ -38,6 +39,24 @@ class MainActivity : ComponentActivity() {
         // The launcher is a normal Kotlin app: cover it with the same crash
         // popup as the game (see CrashGuard for how it works).
         CrashGuard.install(this)
+
+        // A native crash (SIGSEGV and friends) during the previous session left
+        // a report in the game folder. The at-crash-time popup is best effort
+        // (the signal handler's fork+exec "am start" does not work on every
+        // Android version), so this is the guaranteed path: show the report
+        // once, before anything else grabs the attention.
+        CrashGuard.pendingNativeReport(this)?.let { reason ->
+            CrashGuard.markNativeReportShown(this)
+            startActivity(
+                Intent(this, CrashDialogActivity::class.java)
+                    .putExtra(CrashDialogActivity.EXTRA_REASON, reason)
+                    .putExtra(
+                        CrashDialogActivity.EXTRA_FILE,
+                        CrashGuard.nativeReportFile(this)?.absolutePath ?: ""
+                    )
+                    .putExtra(CrashDialogActivity.EXTRA_MODE, CrashDialogActivity.MODE_REPORT)
+            )
+        }
 
         setContent {
             LauncherScreen.Content(

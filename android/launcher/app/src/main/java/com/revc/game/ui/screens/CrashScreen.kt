@@ -37,7 +37,8 @@ object CrashScreen {
 
     data class Callbacks(
         val onCopy: () -> Unit,
-        val onRestart: () -> Unit,
+        /** Null hides the button (report mode runs in a healthy process: nothing to restart). */
+        val onRestart: (() -> Unit)?,
         val onClose: () -> Unit,
     )
 
@@ -95,13 +96,15 @@ object CrashScreen {
                         textStyle = ReVcTypography.Button.copy(fontSize = ReVcTypography.Button.fontSize * 0.8f),
                         modifier = Modifier,
                     )
-                    ReVcButton(
-                        text = stringResource(R.string.crash_restart),
-                        onClick = callbacks.onRestart,
-                        emphasized = true,
-                        textStyle = ReVcTypography.Button.copy(fontSize = ReVcTypography.Button.fontSize * 0.8f),
-                        modifier = Modifier,
-                    )
+                    callbacks.onRestart?.let { restart ->
+                        ReVcButton(
+                            text = stringResource(R.string.crash_restart),
+                            onClick = restart,
+                            emphasized = true,
+                            textStyle = ReVcTypography.Button.copy(fontSize = ReVcTypography.Button.fontSize * 0.8f),
+                            modifier = Modifier,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
                 Box(
