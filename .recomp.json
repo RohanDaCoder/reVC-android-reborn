@@ -3,23 +3,27 @@
   "game": "Grand Theft Auto: Vice City",
   "system": "PC (Windows)",
   "type": "port",
-  "project": "reVC Android Evolved",
+  "project": "reVC Android Reborn",
   "status": "released",
   "targets": [
     "Android"
   ],
-  "approach": "Native Android adaptation of the reverse-engineered reVC engine using librw.",
+  "approach": "Native Android adaptation of the reverse-engineered reVC engine using librw, maintained as an Android-only fork with a Kotlin launcher, CI and tag-based releases with an in-app updater.",
   "maintainers": [
     {
-      "name": "codepdbh",
-      "link": "https://github.com/codepdbh"
+      "name": "RohanDaCoder",
+      "link": "https://github.com/RohanDaCoder"
     }
   ],
-  "notes": "Android source port based on the community reverse-engineered engine; upstream authors retain credit. Public APKs with touch controls. Requires original PC game data.",
+  "notes": "Android-only fork of codepdbh/revc-android-port-evolved (itself a fork of mrxenginner/reVC). Public APKs with full touch controls, released from tags via GitHub Actions and updated in-app through revc_update.json. Requires original PC game data.",
   "links": [
     {
       "label": "Upstream project",
       "url": "https://github.com/mrxenginner/reVC"
+    },
+    {
+      "label": "Direct upstream (Android port)",
+      "url": "https://github.com/codepdbh/revc-android-port-evolved"
     }
   ]
 }

@@ -361,3 +361,29 @@ codewarrior/Release/
 codewarrior/Debug/
 
 src/extras/GitSHA1.cpp
+# ---------------------------------------------------------------------------
+# Android / Gradle / Kotlin (reborn tidy-up)
+# ---------------------------------------------------------------------------
+# Gradle
+.gradle/
+build/
+.cxx/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+local.properties
+
+# Kotlin sessions
+.kotlin/
+
+# Built binaries and signing material -- never commit these
+*.apk
+*.aab
+*.aab.*
+*.keystore
+*.jks
+
+# Editor configs (kept local, not in the repo)
+.vscode/
