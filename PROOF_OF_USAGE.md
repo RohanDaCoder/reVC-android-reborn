@@ -7,6 +7,7 @@ period.
 
 | System | Operator | Date and Time (UTC) | Scope | Purpose | Contact | Provenance Hash |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Z.ai GLM coding agent | RohanDaCoder | 2026-12-23T13:21:02Z | whole repository | maintenance on the owner's behalf: English translation, Android-only cleanup, Kotlin migration, CI and release tooling | 102975537+RohanDaCoder@users.noreply.github.com | `9e005f02e0ba9a74b6d2845013336b5197f783a96357d1d0f911e2b8e2cf7bae` |
 
 <!-- A row looks like this, with the digest of its own four fields in backticks:
 
