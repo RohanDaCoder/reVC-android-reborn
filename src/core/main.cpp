@@ -1,5 +1,10 @@
 #include "common.h"
 #include <time.h>
+#if defined ANDROID
+#include <unistd.h>
+#include "JavaWrapper.h"
+#include "logger/log.h"
+#endif
 #include "rpmatfx.h"
 #include "rphanim.h"
 #include "rpskin.h"
@@ -193,12 +198,29 @@ ValidateVersion()
 		}
 	}
 
+#if defined ANDROID
+	// There is no window to close on a phone: the PC path below parks the
+	// engine forever behind an "Invalid version" splash that, with the
+	// loading screen disabled, never even renders -- to the player it reads
+	// as "the game is stuck on loading". Report the reason to the launcher
+	// overlay (and the crash log) instead, then park this native thread;
+	// the Java UI thread stays alive, so the error screen and its close
+	// button keep working.
+	if (g_pJavaWrapper)
+		g_pJavaWrapper->EngineError(
+			"Game data missing or not a valid GTA: Vice City copy.\n"
+			"Expected models/coll/peds.col in the game folder.");
+	Logger::CrashLog("[ERROR]: ValidateVersion failed: missing or invalid game data (models/coll/peds.col)");
+	while (true)
+		sleep(3600);
+#else
 	LoadingScreen("Invalid version", NULL, NULL);
 	
 	while(true)
 	{
 		;
 	}
+#endif
 }
 
 bool
@@ -643,12 +665,35 @@ void
 ResetLoadingScreenBar()
 {
 	NumberOfChunksLoaded = 0.0f;
+#if defined ANDROID
+	// A fresh data load begins (CGame::Initialise or a restart): zero the
+	// launcher overlay's progress bar.
+	if (g_pJavaWrapper)
+		g_pJavaWrapper->LoadingProgress(0, nil);
+#endif
 }
 
 void
 LoadingScreen(const char *str1, const char *str2, const char *splashscreen)
 {
 	CSprite2d *splash;
+
+#if defined ANDROID
+	// The engine's own splash rendering is compiled out (see
+	// DISABLE_LOADING_SCREEN below), so the launcher's overlay IS the
+	// loading screen. Report every stage to it (and to logcat) no matter
+	// what happens below -- including the per-file updates from
+	// LoadingScreenLoadingFile(), which carry the real file names.
+	if (str1) {
+		NumberOfChunksLoaded += 1;
+		int percent = (int)(NumberOfChunksLoaded / TOTALNUMCHUNKS * 100.0f);
+		if (percent > 100)
+			percent = 100;
+		if (g_pJavaWrapper)
+			g_pJavaWrapper->LoadingProgress(percent, str2 ? str2 : str1);
+		Logger::Log("[LOAD]: %s -- %s (%d%%)", str1, str2 ? str2 : "-", percent);
+	}
+#endif
 
 #ifdef DISABLE_LOADING_SCREEN
 	if (str1 && str2)
@@ -1738,7 +1783,18 @@ void
 InitialiseGame(void)
 {
 	LoadingScreen(nil, nil, "loadsc0");
+#if defined ANDROID
+	// CGame::Initialise() is the heavy part: every file of GTA_VC.DAT gets
+	// parsed, models and collision loaded. The per-file LoadingScreen calls
+	// drive the overlay's progress bar; this pair marks its bounds.
+	if (g_pJavaWrapper)
+		g_pJavaWrapper->LoadingProgress(0, "Loading game data");
+#endif
 	CGame::Initialise("DATA\\GTA_VC.DAT");
+#if defined ANDROID
+	if (g_pJavaWrapper)
+		g_pJavaWrapper->LoadingComplete();
+#endif
 }
 
 RsEventStatus

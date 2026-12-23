@@ -14,6 +14,9 @@
 
     <!-- Loading screen -->
     <string name="loading_game">Loading game data…</string>
+    <string name="loading_stuck_hint">Still working… if this never finishes, check the game files in\n%1$s</string>
+    <string name="loading_error_title">reVC could not start</string>
+    <string name="loading_tap_to_close">Tap anywhere to close</string>
 
     <!-- Crash handler -->
     <string name="crash_title">reVC ran into a problem</string>

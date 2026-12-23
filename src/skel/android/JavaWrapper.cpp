@@ -54,6 +54,61 @@ void CJavaWrapper::FirstGameFrame() {
     env->CallVoidMethod(this->activity, this->s_FirstGameFrame);
 }
 
+void CJavaWrapper::LoadingProgress(int percent, const char* stage) {
+
+    JNIEnv* env = GetEnv();
+
+    if (!env) {
+        debug("No env");
+        return;
+    }
+
+    if (s_LoadingProgress == NULL)
+        return;
+
+    jstring jStage = NULL;
+    if (stage != NULL)
+        jStage = env->NewStringUTF(stage);
+
+    env->CallVoidMethod(this->activity, this->s_LoadingProgress,
+        (jint)percent, jStage);
+
+    if (jStage != NULL)
+        env->DeleteLocalRef(jStage);
+}
+
+void CJavaWrapper::LoadingComplete() {
+
+    JNIEnv* env = GetEnv();
+
+    if (!env) {
+        debug("No env");
+        return;
+    }
+
+    if (s_LoadingComplete == NULL)
+        return;
+
+    env->CallVoidMethod(this->activity, this->s_LoadingComplete);
+}
+
+void CJavaWrapper::EngineError(const char* message) {
+
+    JNIEnv* env = GetEnv();
+
+    if (!env) {
+        debug("No env");
+        return;
+    }
+
+    if (s_EngineError == NULL)
+        return;
+
+    jstring jMessage = env->NewStringUTF(message);
+    env->CallVoidMethod(this->activity, this->s_EngineError, jMessage);
+    env->DeleteLocalRef(jMessage);
+}
+
 void CJavaWrapper::ExitGame() {
 
     JNIEnv* env = GetEnv();
@@ -79,6 +134,9 @@ CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity) {
 
     s_ExitGame = env->GetMethodID(nvEventClass, "exitGame", "()V");
     s_FirstGameFrame = env->GetMethodID(nvEventClass, "onFirstGameFrame", "()V");
+    s_LoadingProgress = env->GetMethodID(nvEventClass, "onLoadingProgress", "(ILjava/lang/String;)V");
+    s_LoadingComplete = env->GetMethodID(nvEventClass, "onLoadingComplete", "()V");
+    s_EngineError = env->GetMethodID(nvEventClass, "onEngineError", "(Ljava/lang/String;)V");
     env->DeleteLocalRef(nvEventClass);
     env->DeleteLocalRef(activity);
 }
@@ -91,4 +149,5 @@ CJavaWrapper::~CJavaWrapper() {
 }
 
 CJavaWrapper* g_pJavaWrapper = nullptr;
+bool g_BootDone = false;
 #endif

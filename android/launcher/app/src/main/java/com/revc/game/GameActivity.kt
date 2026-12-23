@@ -8,7 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
-import android.view.View
+import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Toast
@@ -33,9 +33,10 @@ import java.io.IOException
  */
 class GameActivity : SDLActivity() {
 
-    private var loadingOverlay: View? = null
+    private var loadingOverlay: LoadingOverlayView? = null
 
     companion object {
+        private const val TAG = "reVC"
         /**
          * Name of the folder holding the game files, in the root of internal
          * storage. Comes from BuildConfig (see app/build.gradle.kts) so each
@@ -149,17 +150,62 @@ class GameActivity : SDLActivity() {
 
     /**
      * Called from native code (CJavaWrapper::FirstGameFrame, hooked into
-     * psCameraShowRaster in src/skel/sdl2/sdl2.cpp) on the first frame the
-     * engine presents: the game is drawing its own visuals now, so the
+     * psCameraShowRaster in src/skel/sdl2/sdl2.cpp and into the frontend-menu
+     * state transition) when the engine is up and presenting its own UI: the
      * boot-time loading overlay is no longer needed. Looked up via JNI by
      * name, so keep this exact signature.
      */
     fun onFirstGameFrame() {
-        runOnUiThread { hideLoadingOverlay() }
+        runOnUiThread {
+            Log.i(TAG, "engine presented its first frame; boot overlay down")
+            hideLoadingOverlay()
+        }
     }
 
-    private fun showLoadingOverlay() {
-        val overlay = layoutInflater.inflate(R.layout.view_loading, mLayout, false)
+    /**
+     * Called from native code on every loading milestone (LoadingScreen() in
+     * src/core/main.cpp, including the per-file chunks of CGame::Initialise).
+     * percent < 0 means indeterminate; stage names what is being computed.
+     * Looked up via JNI by name, so keep this exact signature.
+     */
+    fun onLoadingProgress(percent: Int, stage: String?) {
+        runOnUiThread {
+            Log.d(TAG, "loading: $percent% ${stage ?: ""}")
+            ensureLoadingOverlay().setProgress(percent, stage)
+        }
+    }
+
+    /**
+     * Called from native code when a data load (CGame::Initialise) finished:
+     * the loading overlay can go. Looked up via JNI by name.
+     */
+    fun onLoadingComplete() {
+        runOnUiThread {
+            Log.i(TAG, "loading: complete")
+            hideLoadingOverlay()
+        }
+    }
+
+    /**
+     * Called from native code on a fatal boot error (e.g. ValidateVersion()
+     * finding missing/invalid game data): the overlay switches to an error
+     * screen with the reason; the native thread parks itself, so the UI (and
+     * this screen) keep working. Looked up via JNI by name.
+     */
+    fun onEngineError(message: String?) {
+        runOnUiThread {
+            Log.e(TAG, "engine error: $message")
+            ensureLoadingOverlay().setError(
+                message ?: getString(R.string.crash_unknown_reason)
+            )
+        }
+    }
+
+    private fun showLoadingOverlay(): LoadingOverlayView {
+        val overlay = LoadingOverlayView(this).apply {
+            gameDirHint = getGameDir().absolutePath
+            onTapInError = { finish() }
+        }
         // Same pattern as the TouchControlsView add above: RelativeLayout
         // (SDLActivity's root) accepts plain MATCH_PARENT ViewGroup params.
         mLayout.addView(
@@ -170,7 +216,11 @@ class GameActivity : SDLActivity() {
             )
         )
         loadingOverlay = overlay
+        return overlay
     }
+
+    private fun ensureLoadingOverlay(): LoadingOverlayView =
+        loadingOverlay ?: showLoadingOverlay()
 
     private fun hideLoadingOverlay() {
         val overlay = loadingOverlay ?: return

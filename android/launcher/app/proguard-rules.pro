@@ -130,6 +130,9 @@
 -keepclassmembers class com.revc.game.GameActivity {
     void exitGame();
     void onFirstGameFrame();
+    void onLoadingProgress(int, java.lang.String);
+    void onLoadingComplete();
+    void onEngineError(java.lang.String);
     private void nativeInitJavaWrapper();
 }
 # TouchControlsView binds its native methods by name

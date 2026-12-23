@@ -137,11 +137,14 @@ void
 psCameraShowRaster(RwCamera *camera)
 {
 #if defined(ANDROID)
-    // The first frame the engine presents means it is up and drawing (its
-    // own loading screens at that point) -- tell the activity so it can
-    // take its boot-time loading overlay down. CJavaWrapper::FirstGameFrame()
+    // The first frame the engine presents AFTER booting far enough to own
+    // the screen (g_BootDone -- set when the frontend menu initializes, see
+    // the GS_INIT_FRONTEND case in main below) means the launcher's loading
+    // overlay is no longer needed. Early boot splash frames deliberately do
+    // NOT trigger this, so the overlay covers the whole boot instead of
+    // dropping the user onto a half-drawn screen. CJavaWrapper::FirstGameFrame()
     // fires once per activity launch, not per process.
-    if (g_pJavaWrapper) {
+    if (g_BootDone && g_pJavaWrapper) {
         g_pJavaWrapper->FirstGameFrame();
     }
 #endif
@@ -1332,6 +1335,11 @@ main(int argc, char *argv[])
 #endif
 
 #if defined ANDROID
+    // Boot milestone for the launcher overlay (and logcat): the engine
+    // process is up and about to initialise everything.
+    if (g_pJavaWrapper)
+        g_pJavaWrapper->LoadingProgress(-1, "Starting engine");
+
     // TouchControlsView (Java) owns all touch input and feeds it into
     // CaptureTouchPad() as a virtual gamepad; don't let SDL additionally
     // synthesize mouse clicks/motion from the same touches (that's what
@@ -1648,6 +1656,12 @@ main(int argc, char *argv[])
 #else
                         LoadingScreen(nil, nil, "loadsc0");
 #endif
+#if defined ANDROID
+                        // Boot milestone for the launcher overlay: text,
+                        // audio and the remaining once-only systems.
+                        if (g_pJavaWrapper)
+                            g_pJavaWrapper->LoadingProgress(-1, "Initialising game systems");
+#endif
                         if ( !CGame::InitialiseOnceAfterRW() )
                             RsGlobal.quit = TRUE;
 
@@ -1664,6 +1678,17 @@ main(int argc, char *argv[])
                     case GS_INIT_FRONTEND:
                     {
                         LoadingScreen(nil, nil, "loadsc0");
+
+#if defined ANDROID
+                        // The frontend menu takes over the screen from here:
+                        // the boot is done. Tell the launcher so its loading
+                        // overlay can come down. The direct call covers the
+                        // case where the menu does not present a frame right
+                        // away; psCameraShowRaster's guard covers the rest.
+                        g_BootDone = TRUE;
+                        if (g_pJavaWrapper)
+                            g_pJavaWrapper->FirstGameFrame();
+#endif
 
                         FrontEndMenuManager.m_bGameNotLoaded = true;
 
