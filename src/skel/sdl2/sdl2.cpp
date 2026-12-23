@@ -136,6 +136,16 @@ psCameraBeginUpdate(RwCamera *camera)
 void
 psCameraShowRaster(RwCamera *camera)
 {
+#if defined(ANDROID)
+    // One-shot: the first frame the engine presents means it is up and
+    // drawing (its own loading screens at that point) -- tell the activity
+    // so it can take its boot-time loading overlay down.
+    static RwBool s_firstFrameNotified = FALSE;
+    if (!s_firstFrameNotified && g_pJavaWrapper) {
+        s_firstFrameNotified = TRUE;
+        g_pJavaWrapper->FirstGameFrame();
+    }
+#endif
 #ifdef LEGACY_MENU_OPTIONS
     if (FrontEndMenuManager.m_PrefsVsync || FrontEndMenuManager.m_bMenuActive)
 #else

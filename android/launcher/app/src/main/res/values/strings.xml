@@ -12,6 +12,9 @@
     <string name="play">Play</string>
     <string name="credits">Engine: re3/reVC by aap &amp; contributors · Android port: codepdbh · Reborn: RohanDaCoder</string>
 
+    <!-- Loading screen -->
+    <string name="loading_game">Loading game data…</string>
+
     <!-- In-app updater -->
     <string name="update_available">Update available: v%s</string>
     <string name="update_download">Download &amp; install</string>

@@ -35,6 +35,21 @@ JNIEnv* CJavaWrapper::GetEnv() {
     return env;
 }
 
+void CJavaWrapper::FirstGameFrame() {
+
+    JNIEnv* env = GetEnv();
+
+    if (!env) {
+        debug("No env");
+        return;
+    }
+
+    if (s_FirstGameFrame == NULL)
+        return;
+
+    env->CallVoidMethod(this->activity, this->s_FirstGameFrame);
+}
+
 void CJavaWrapper::ExitGame() {
 
     JNIEnv* env = GetEnv();
@@ -58,6 +73,7 @@ CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity) {
     }
 
     s_ExitGame = env->GetMethodID(nvEventClass, "exitGame", "()V");
+    s_FirstGameFrame = env->GetMethodID(nvEventClass, "onFirstGameFrame", "()V");
     env->DeleteLocalRef(nvEventClass);
     env->DeleteLocalRef(activity);
 }

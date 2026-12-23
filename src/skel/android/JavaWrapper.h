@@ -21,6 +21,7 @@
 class CJavaWrapper
 {
     jmethodID s_ExitGame;
+    jmethodID s_FirstGameFrame;
 public:
     jobject activity;
 
@@ -28,6 +29,7 @@ public:
     ~CJavaWrapper();
 
     void ExitGame();
+    void FirstGameFrame();
 
     // static methods
     static JNIEnv* GetEnv();

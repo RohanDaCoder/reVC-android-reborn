@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Toast
@@ -30,6 +31,8 @@ import java.io.IOException
  * most users cannot find or manage.
  */
 class GameActivity : SDLActivity() {
+
+    private var loadingOverlay: View? = null
 
     companion object {
         /**
@@ -91,6 +94,11 @@ class GameActivity : SDLActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+
+        // On top of everything: the boot-time loading screen. It covers the
+        // black gap between the surface appearing and the engine presenting
+        // its first frame (see onFirstGameFrame()).
+        showLoadingOverlay()
     }
 
     override fun getArguments(): Array<String> {
@@ -114,6 +122,42 @@ class GameActivity : SDLActivity() {
      */
     fun exitGame() {
         finish()
+    }
+
+    /**
+     * Called from native code (CJavaWrapper::FirstGameFrame, hooked into
+     * psCameraShowRaster in src/skel/sdl2/sdl2.cpp) on the first frame the
+     * engine presents: the game is drawing its own visuals now, so the
+     * boot-time loading overlay is no longer needed. Looked up via JNI by
+     * name, so keep this exact signature.
+     */
+    fun onFirstGameFrame() {
+        runOnUiThread { hideLoadingOverlay() }
+    }
+
+    private fun showLoadingOverlay() {
+        val overlay = layoutInflater.inflate(R.layout.view_loading, mLayout, false)
+        // Same pattern as the TouchControlsView add above: RelativeLayout
+        // (SDLActivity's root) accepts plain MATCH_PARENT ViewGroup params.
+        mLayout.addView(
+            overlay,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        loadingOverlay = overlay
+    }
+
+    private fun hideLoadingOverlay() {
+        val overlay = loadingOverlay ?: return
+        loadingOverlay = null
+        overlay
+            .animate()
+            .alpha(0f)
+            .setDuration(250L)
+            .withEndAction { (overlay.parent as? ViewGroup)?.removeView(overlay) }
+            .start()
     }
 
     /**

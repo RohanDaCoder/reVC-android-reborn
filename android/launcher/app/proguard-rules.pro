@@ -122,10 +122,12 @@
  -keep class com.revc.game.MainActivity { *; }
 
 # JNI surface of the Kotlin migration:
-# GameActivity.exitGame() is looked up by name from native code
-# (CJavaWrapper::ExitGame in src/skel/android/JavaWrapper.cpp).
+# GameActivity.exitGame() and GameActivity.onFirstGameFrame() are looked up by
+# name from native code (src/skel/android/JavaWrapper.cpp and the one-shot hook
+# in psCameraShowRaster, src/skel/sdl2/sdl2.cpp).
 -keepclassmembers class com.revc.game.GameActivity {
     void exitGame();
+    void onFirstGameFrame();
 }
 # TouchControlsView binds its native methods by name
 # (Java_com_revc_game_TouchControlsView_*). The default AGP rules cover classes
