@@ -37,6 +37,10 @@ JNIEnv* CJavaWrapper::GetEnv() {
 
 void CJavaWrapper::FirstGameFrame() {
 
+    if (b_FirstFrameNotified)
+        return;
+    b_FirstFrameNotified = true;
+
     JNIEnv* env = GetEnv();
 
     if (!env) {
@@ -64,6 +68,7 @@ void CJavaWrapper::ExitGame() {
 
 CJavaWrapper::CJavaWrapper(JNIEnv *env, jobject activity) {
     this->activity = env->NewGlobalRef(activity);
+    b_FirstFrameNotified = false;
 
     jclass nvEventClass = env->GetObjectClass(activity);
 
