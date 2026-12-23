@@ -105,6 +105,12 @@
             android:preferMinimalPostProcessing="true"
             android:exported="false" />
 
+        <!-- Dedicated update launcher screen: check / download (live
+             percentage, speed, size, ETA) / verify / install. -->
+        <activity
+            android:name=".update.UpdateActivity"
+            android:exported="false" />
+
         <!-- Crash popup: own task on top of the dead game, never in recents.
              Launched by CrashGuard (Java crashes) or by the engine's signal
              handler via "am start" (native crashes). -->

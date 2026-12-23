@@ -55,7 +55,10 @@ object UpdateChecker {
         }
     }
 
-    private fun checkNow(currentVersionCode: Long): Result {
+    /** Synchronous check for callers already on a worker thread (UpdateActivity). */
+    fun checkSync(context: Context): Result = checkNow(currentVersionCode(context))
+
+    fun checkNow(currentVersionCode: Long): Result {
         var lastError: String? = null
         for (url in manifestUrls) {
             try {
