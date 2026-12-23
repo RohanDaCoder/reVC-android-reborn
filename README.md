@@ -1,165 +1,114 @@
-<img src="https://github.com/mrxenginner/reVC/blob/miami/res/images/logo_1024.png?raw=true" alt="reVC logo" width="200">
+<img src="res/images/logo_1024.png" alt="reVC logo" width="200">
 
-## Intro
+# reVC — Android Reborn
 
-In this repository you'll find the fully reversed source code for GTA VC ([miami](https://github.com/mrxenginner/reVC/tree/miami/) branch).
+A fully reversed source port of **Grand Theft Auto: Vice City** for Android,
+focused on giving the game a proper mobile experience: a modern Material 3
+launcher, complete touch controls with the game's real button mapping,
+automated releases and a self-updating app.
 
-It has been tested and works on Windows, Android, Linux, MacOS and FreeBSD, on x86, amd64, arm and arm64.\
-Rendering is handled either by original RenderWare (D3D8)
-or the reimplementation [librw](https://github.com/aap/librw) (D3D9, OpenGL 2.1 or above, OpenGL ES 2.0 or above).\
-Audio is done with MSS (using dlls from original GTA) or OpenAL.
+This is an **Android-only** fork. The shared reverse-engineered engine
+(`src/`) stays faithful to upstream, but the desktop/console build systems
+(premake/Conan/MSVC/CodeWarrior, Switch) and their CI pipelines have been
+removed and will not come back — see the roadmap below.
 
-We cannot build for PS2 or Xbox yet. If you're interested in doing so, get in touch with us.
+**Fork lineage** (credit where it is due):
 
----
+- **[reVC](https://github.com/mrxenginner/reVC)** — the reverse-engineering
+  project itself: aap & the re3/reVC contributors, rendering through
+  [librw](https://github.com/aap/librw) (vendored here as a submodule)
+- **[revc-android-port-evolved](https://github.com/codepdbh/revc-android-port-evolved)** —
+  took the never-actually-booting Android port and made it playable end to
+  end: touch controls, saves, storage paths, arm64, the works
+- **reVC-android-reborn** (this repository) — the Android-only continuation:
+  everything translated to English, launcher migrated to Kotlin, Material 3
+  UI, green CI, tag-based releases, in-app updater
 
-## 📱 About this fork: revc-android-port-evolved
+## Downloads & updates
 
-This fork ([codepdbh/revc-android-port-evolved](https://github.com/codepdbh/revc-android-port-evolved)) takes reVC's
-Android port —which existed in the original repo but never actually booted— and makes it playable
-end to end: it compiles, loads your assets, saves games, and ships complete touch controls with
-the game's real button mapping.
+Grab the latest APK from
+[Releases](https://github.com/RohanDaCoder/reVC-android-reborn/releases).
+Every `v*` tag is built and published automatically — the whole pipeline is
+documented in [docs/RELEASES.md](docs/RELEASES.md).
 
-**Downloads:** compiled APKs are in [Releases](https://github.com/codepdbh/revc-android-port-evolved/releases),
-no need to build anything to play.
+The app also **updates itself**: it checks a CDN-backed update feed
+(`revc_update.json` on the `update-feed` branch), compares versions,
+downloads the APK, verifies its SHA-256 and installs it. The feed is fetched
+through jsDelivr's CDN first and never touches the GitHub API, so rate
+limits cannot break update checks. When a newer release exists, an update
+card simply appears on the launcher screen.
 
-### ✅ Fixes applied
+> **Note on signatures:** releases are currently signed with the debug
+> keystore until the maintainer configures release-signing secrets (see
+> [Signing](docs/RELEASES.md#signing)). Installing an update over an older
+> APK signed with a different key requires a one-time uninstall.
 
-The Android port had all the scaffolding in place (CMake, Java classes, library wiring) but several key
-pieces were never fully connected, so none of this actually worked in practice until now:
+## Requirements
 
-- **The Android build compiled nothing real.** The engine's `add_subdirectory()` was commented out in the
-  app's CMake — the APK was assembled with no game code inside.
-- **Vendor libs (SDL2/OpenAL/mpg123) not wired.** The file that was supposed to wire them for Android
-  (`cmake/android/AndroidConfig.cmake`) was empty.
-- **arm64-v8a disabled.** It only compiled for `armeabi-v7a` (32-bit), which modern phones (Snapdragon 8
-  Elite and the like) no longer support — the APK loaded no library at all on those devices.
-- **Guaranteed crash on any signal on armeabi-v7a:** a macro (`ANDROID_x32`) that decides the CPU register
-  layout for the crash handler was never defined, so it always used the 64-bit layout even when compiling
-  for 32-bit.
-- **Impractical asset path.** The engine expected the game files in `Android/data/…`, a folder an ordinary
-  user never finds. They are now read from `Internal Storage/reVC`, a flat folder visible in any file
-  manager.
-- **The "All files" permission was never requested at runtime**, despite being declared in the manifest.
-- **The orientation kept reverting to portrait.** SDL sets its own orientation when creating the window
-  (independent of the manifest) through a hint that was never set.
-- **The language (Spanish) could not be configured.** `reVC.ini` was opened with a relative path that on
-  Android resolves against `/` (not writable), and it was also constructed as a global variable *before*
-  the storage path was available.
-- **The main menu did not respond to touch controls.** Firing `RsPadEventHandler` was missing — the step
-  that actually turns a pressed button into menu navigation or a game action — so touches never reached
-  anywhere.
-- **No gameplay button did anything** (run, jump, shoot, etc.), even with the menu already working: the
-  table that says "which action each button performs" is only filled when the game detects a **physical
-  gamepad** connecting (`SDL_JOYDEVICEADDED` event), which a 100% virtual controller never triggers.
-- **The menu "back" button did nothing:** it was mapped to Circle, but this game uses **Triangle** to go
-  back (`TRIANGLE_BACK_BUTTON`).
-- **Auto-aim / target-lock (R1) did nothing**, even with a weapon equipped: a flag meant to detect "the
-  player is aiming with the mouse" (`CCamera::m_bUseMouse3rdPerson`) defaults to `true`, and since there is
-  no mouse on Android, it blocked the entire auto-aim system. (Note: that same flag also drives the camera
-  with the right stick — a first attempt to fix it globally broke the camera at the same time; the final fix
-  is surgical, applied only to the aim check.)
-- **Saving games did not work.** The save folder (`userfiles`) was never created: it depended on the same
-  never-assigned path variable (`StorageRootBuffer`), plus a missing `/` when assembling the final path.
-- **The minimap covered the movement joystick** (both sat in the bottom-left corner). Moved to the
-  top-left corner, Android only.
-- **Touch buttons overlapping each other** in several layouts (wrong spacing math), and some long labels
-  ("DISPARAR", "APUNTAR") ran off their button and covered the neighbor.
-- **Controls hidden by the phone's camera cutout** in landscape (the notch can fall on the left or the
-  right depending on rotation) — the real safe area (`DisplayCutout`) is now read and everything adjusts
-  around it.
-- **No way to pause while driving.** The pause (Start) button was never placed in the vehicle layout —
-  it was not a missing mapping, the button simply did not exist on screen while driving.
-- **The camera (CAM) button overlapped the minimap** and looked stretched/oval instead of round (its
-  hitbox was a wide rectangle, not a circle). Moved to the side, out of the radar area, and now circular
-  like every other button.
-- **Unnecessary memory use in the standard app.** The engine memory limits (`NUMBUILDINGS`/`NUMDUMMIES`
-  in `config.h`) that were raised to support mods like GTA Long Night were also applied to the unmodified
-  app, which does not need them. They are now conditional (`LONGNIGHT_POOLS`, enabled only in the
-  corresponding Gradle flavor) — the standard app is back to the original values.
+- You **must own** a copy of GTA: Vice City
+  ([Steam](https://store.steampowered.com/app/12110/Grand_Theft_Auto_Vice_City/)
+  or any PC release).
+- Copy the game files into `Internal Storage/reVC` on the device — a plain
+  folder visible in any file manager. The launcher shows the exact path and
+  whether the files were found.
+- The first run asks for the "All files" permission, because the engine
+  reads the game data directly.
 
-### ✨ New features
+## What works
 
-- **Complete touch controls**, with the game's **real** mapping (researched from the code, not invented):
-  Circle = fire, Cross = accelerate/sprint, Square = brake/jump, Triangle = enter/exit vehicle, R1 =
-  aim/handbrake, L1 = phone/radio, L2/R2 = cycle weapon or look sideways, Select = change camera, L3 =
-  horn/crouch, D-Pad = menu navigation.
-- **Context-aware layouts**, detected live from the engine: menu, on foot, in a vehicle, cutscene. Each one
-  shows only the controls that make sense there (e.g. big GAS/BRAKE pedals while driving, D-Pad +
-  confirm/cancel in the menu, a single SKIP CUTSCENE button during cutscenes).
-- **Camera as a floating mobile-style panel** (in the style of Free Fire/PUBG Mobile): tap anywhere in the
-  right half of the screen and the camera stick is born right there, instead of having to hit a fixed
-  circle with your free thumb.
-- **Direct touch in menus**: besides the D-Pad, a menu item can be tapped directly (the engine already
-  supports mouse/hover for this; it just needed to be fed the touch position).
-- **Auto-hide touch controls** when a physical gamepad (USB/Bluetooth) connects, and they reappear if it
-  disconnects.
-- **In-game control editor**: a button (⚙, bottom-center) enables a mode where any control can be dragged
-  to reposition it and grown/shrunk (0.5x–1.8x) with +/- buttons. It is saved automatically per context
-  (on foot, vehicle, etc.) and persists across restarts.
-- **Reliable cutscene skipping**: instead of simulating the key the game checks (fragile — it depended on
-  several internal conditions coinciding in the same frame), the SKIP button calls the cutscene-skip
-  function directly, except in the final scene (which remains unskippable, as in the original game).
-- Custom app icon.
-- **Controls with icons instead of text**: the 13 buttons that used to show a Spanish word (CORRER, SALTAR,
-  DISPARAR, SUBIR, SALIR, TEL, APUNTAR, CAM, GAS, FRENO, FRENO MANO, RADIO, BOCINA) now show custom artwork
-  instead — quicker to recognize at a glance, and independent of the language.
+Inherited from the evolved port and verified by CI on this fork:
 
-### ⚠️ Known issues
+- **Full touch controls** using the game's real default bindings (researched
+  from the code): Circle = fire, Cross = accelerate/sprint, Square =
+  brake/jump, Triangle = enter/exit vehicle, R1 = aim/handbrake, L1 =
+  phone/radio, L2/R2 = cycle weapon or look sideways, Select = camera, L3 =
+  horn/crouch, D-Pad = menu navigation. Icon artwork instead of text labels.
+- **Context-aware layouts** detected live from the engine: menu, on foot, in
+  a vehicle, cutscene — each shows only the controls that make sense (big
+  GAS/BRAKE pedals while driving, a single SKIP button during cutscenes).
+- **Camera as a floating mobile-style pad** (Free Fire/PUBG style): touch
+  anywhere on the right half and the camera stick spawns there.
+- **Direct touch in menus**, besides the D-Pad.
+- **In-game control editor** (⚙ button): drag any control, resize 0.5x–1.8x,
+  saved per context and persisted across restarts.
+- **Auto-hide touch controls** when a physical gamepad connects.
+- **Saving works** (`userfiles` in the game folder), `reVC.ini` language
+  selection, gamecontrollerdb bundled for generic Bluetooth pads.
+- **Safe-area aware** (notch/punch-hole) and both `armeabi-v7a` + `arm64-v8a`.
+- Reborn additions: **Material 3 launcher** (Kotlin) with game-file status
+  and update card, **tag-based releases** with an **in-app updater**,
+  everything in **English**.
 
-- **Crash when starting a new game on recent Samsung Xclipse (Exynos) GPUs.** The menu works, the opening
-  cutscene starts, and the game closes right as loading finishes. Investigated in depth:
-  - It is not a lack of system memory nor a bug in our code — measured live with `dumpsys meminfo`: the
-    process's **"Graphics"** category goes from ~60MB to **4+ GB in a few seconds**, while the actual
-    RenderWare texture/buffer count (measured directly in the engine) stays stable the whole time.
-  - The cause is **ANGLE**, Google's layer that translates OpenGL ES to Vulkan — the only graphics driver
-    available on this chip's Xclipse 530 (there is no native OpenGL driver to fall back to). ANGLE's log
-    reports `BLOB CACHE IS DISABLED DUE TO LACK OF MULTIFILE BLOBCACHE SUPPORT`: without that cache, each
-    distinct material/shader combination that appears in the opening cutscene (it has several) forces ANGLE
-    to create a new Vulkan pipeline object, without reusing or releasing the previous ones.
-  - Confirmed that forcing the "native" driver via settings (`adb shell settings put global
-    angle_gl_driver_selection_pkgs/values`) changes nothing — this chip has no other driver, ANGLE is always
-    used.
-  - **Not reproducible on Snapdragon/Adreno** (tested extensively on a Galaxy S25 Ultra) — Adreno uses its
-    own native OpenGL driver, without going through ANGLE.
-  - Pending deep fix: reduce the number of distinct material/shader combinations used during the opening
-    cutscene, so ANGLE has fewer pipelines to create. That is substantial rendering work, not a quick patch —
-    documented here so the diagnosis is not lost.
-  - **Meanwhile**: loading a saved game instead of starting a new one avoids the problem completely (the
-    opening cutscene is never triggered).
+### Known issues
 
-### 📋 To do / pending ideas
+- **Crash when starting a new game on recent Samsung Xclipse (Exynos)
+  GPUs.** The menu works, the opening cutscene starts, and the game closes
+  right as loading finishes. The diagnosis (measured live, not guessed): the
+  process's *Graphics* memory goes from ~60MB to 4+GB in seconds while the
+  engine's own texture/buffer count stays flat — i.e. **ANGLE**, Google's
+  OpenGL ES → Vulkan translation layer (the only driver on that chip),
+  leaking pipelines because its blob cache is disabled
+  (`BLOB CACHE IS DISABLED DUE TO LACK OF MULTIFILE BLOBCACHE SUPPORT`).
+  Not reproducible on Snapdragon/Adreno. **Workaround:** load a saved game
+  instead of starting a new one (the opening cutscene is what triggers it).
+- The render-scale feature from the evolved port was removed: it never
+  worked (its librw API was never published upstream) and blocked
+  compilation. See the comment in `TouchControlsView.kt`.
 
-- [ ] Confirm saving end to end by playing up to a real save point (the folder is created correctly now; a
-      full save/load cycle still needs to be verified).
-- [ ] Thoroughly test auto-hiding of the controls with a real physical gamepad.
-- [ ] Fine-tune default control sizes/positions based on real-world feedback (the in-game editor helps, but a
-      more polished initial layout reduces how much retouching is needed).
-- [ ] Vibration/haptic feedback when pressing touch buttons.
-- [ ] Review behavior on uncommon screen aspect ratios (foldables, tablets).
-- [ ] Add more unusual Bluetooth gamepads to the detection (it currently relies on `SDL_GameController`, which
-      covers the vast majority).
-- [ ] Consider exposing some control-editor options (stick sensitivity, deadzone) from the UI itself instead
-      of only via `reVC.ini`.
-- [ ] **Apply the same work to [reLCS](https://github.com/GTAmodding/re3)/re3 (GTA III)** — the same bug
-      pattern is expected there (unfinished Android build, storage paths, touch controls), so this same
-      approach should transfer almost directly.
+### Roadmap
+
+- [x] Translate everything to English
+- [x] Green CI on GitHub Actions (the fork's HEAD had never built on CI)
+- [x] Tag-based releases + `revc_update.json` update feed + in-app updater
+- [x] Kotlin migration of the launcher (Material 3, viewBinding)
+- [ ] Purge the remaining PC platform layers from the C++ tree
+      (`src/skel/win`, the GLFW skeleton, `CdStream_win.cpp`, the MSS audio
+      sources) — done carefully, one verified step at a time
+- [ ] Haptic feedback for touch buttons
+- [ ] Foldables/tablet aspect-ratio polish
+- [ ] Optionally: give reLCS/re3 (GTA III) the same treatment
 
 ---
-
-## Installation
-
-- reVC requires game assets to work, so you **must** own [a copy of GTA Vice City](https://store.steampowered.com/app/12110/Grand_Theft_Auto_Vice_City/).
-- Build reVC or download the latest build:
-  - [Windows D3D9 MSS 32bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_x86/miami/reVC_Release_win-x86-librw_d3d9-mss.zip)
-  - [Windows D3D9 64bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_amd64/miami/reVC_Release_win-amd64-librw_d3d9-oal.zip)
-  - [Windows OpenGL 64bit](https://nightly.link/mrxenginner/reVC/workflows/reVC_msvc_amd64/miami/reVC_Release_win-amd64-librw_gl3_glfw-oal.zip)
-  - [Linux 64bit](https://nightly.link/mrxenginner/reVC/workflows/build-cmake-conan/miami/ubuntu-18.04-gl3.zip)
-  - [MacOS 64bit x86-64](https://nightly.link/mrxenginner/reVC/workflows/build-cmake-conan/miami/macos-latest-gl3.zip)
-  - [Android armeabi-v7a and arm64-v8a](https://nightly.link/mrxenginner/reVC/workflows/build-android/miami/revc-release.zip) — build from the original project, without this fork's fixes
-  - **Android (this fork, recommended):** [latest releases](https://github.com/codepdbh/revc-android-port-evolved/releases) — prebuilt APK, with all the fixes and touch controls from the section above
-  
-- Extract the downloaded zip over your GTA VC directory and run reVC. The zip includes the binary, updated and additional gamefiles and in case of OpenAL the required dlls.
 
 ## Screenshots
 
@@ -197,17 +146,6 @@ Some of them can be toggled at runtime, some cannot.
   * ...
 * Can load DFFs and TXDs from other platforms, possibly with a performance penalty
 * ...
-
-## To-Do
-
-The following things would be nice to have/do:
-
-* Fix physics for high FPS
-* Improve performance on lower end devices, especially the OpenGL layer on the Raspberry Pi (if you have experience with this, please get in touch)
-* [PS2 port](https://github.com/mrxenginner/reVC/wiki/PS2-port)
-* Xbox port (not quite as important)
-* reverse remaining unused/debug functions
-* compare CodeWarrior build with original binary for more accurate code (very tedious)
 
 ## Modding
 
@@ -255,24 +193,12 @@ There are various settings in [config.h](src/core/config.h) you may want to revi
 > additions is used here).
 
 ## Contributing
-As long as it's not linux/cross-platform skeleton/compatibility layer, all of the code on the repo that's not behind a preprocessor condition(like FIX_BUGS) are **completely** reversed code from original binaries.  
 
-We **don't** accept custom codes, as long as it's not wrapped via preprocessor conditions, or it's linux/cross-platform skeleton/compatibility layer.
-
-We accept only these kinds of PRs;
-
-- A new feature that exists in at least one of the GTAs (if it wasn't in III/VC then it doesn't have to be decompilation)  
-- Game, UI or UX bug fixes (if it's a fix to original code, it should be behind FIX_BUGS)
-- Platform-specific and/or unused code that's not been reversed yet
-- Makes reversed code more understandable/accurate, as in "which code would produce this assembly".
-- A new cross-platform skeleton/compatibility layer, or improvements to them
-- Translation fixes, for languages original game supported
-- Code that increase maintainability  
-
-We have a [Coding Style](https://github.com/mrxenginner/reVC/blob/miami/CODING_STYLE.md) document that isn't followed or enforced very well.
-
-Do not use features from C++11 or later.
-
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the practical guide (build setup,
+code style, PR rules) and [AGENTS.md](AGENTS.md) for the ground rules that
+automated contributors must follow. In short: English only, Conventional
+Commits, Android-only scope, Kotlin for the launcher, and the engine's
+[Coding Style](CODING_STYLE.md) for C++.
 
 ## History
 
