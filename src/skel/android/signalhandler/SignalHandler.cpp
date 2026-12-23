@@ -32,6 +32,59 @@ char streamimgState[255];
 namespace CrashHandler {
     static struct sigaction oldHandlers[4]; // 0: SEGV, 1: ABRT, 2: FPE, 3: BUS
 
+    // Minimal, async-signal-safe crash report: raw open/write, no stdio, no
+    // malloc, no locks. Runs FIRST in the signal handler so a report exists
+    // on disk even when the richer CrashLog() writes below deadlock in the
+    // very locks the crash interrupted (the reason the popup was moved first
+    // in the first place). The launcher shows this report on the next start
+    // when the instant popup cannot come up.
+    //
+    // Lines start with "==== reVC native crash" and "signal:" so the Kotlin
+    // side (CrashGuard.pendingNativeReport) can find the last report.
+    void WriteMinimalCrashReport(const char* signalName, int signum, siginfo_t* info, ucontext_t* context)
+    {
+        uintptr_t pc;
+#if ANDROID_x32
+        pc = context->uc_mcontext.arm_pc;
+#else
+        pc = context->uc_mcontext.pc;
+#endif
+
+        char path[512];
+        if (Logger::GetCrashLogPath(path, sizeof(path)) == nullptr)
+            return; // no storage root known (yet); logcat still has the signal
+
+        int fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0644);
+        if (fd < 0)
+            return;
+
+        char line[256];
+        int len;
+
+        len = snprintf(line, sizeof(line),
+                      "==== reVC native crash ====\n");
+        if (len > 0) write(fd, line, len);
+
+        len = snprintf(line, sizeof(line),
+                      "signal: %s (%d) at 0x%llX\n",
+                      signalName, signum,
+                      (unsigned long long)(uintptr_t)info->si_addr);
+        if (len > 0) write(fd, line, len);
+
+        len = snprintf(line, sizeof(line),
+                      "pc: libreVC.so + 0x%llX\n",
+                      (unsigned long long)(pc - g_libREVC));
+        if (len > 0) write(fd, line, len);
+
+        len = snprintf(line, sizeof(line),
+                      "build: %s %s, ABI: %s\n\n",
+                      __TIME__, __DATE__,
+                      (ANDROID_x32 ? "armeabi-v7a" : "arm64-v8a"));
+        if (len > 0) write(fd, line, len);
+
+        close(fd);
+    }
+
     void PrintBuildCrashInfo()
     {
         time_t currentTime = time(nullptr);
@@ -64,9 +117,7 @@ namespace CrashHandler {
                  (unsigned long long)(pc - g_libREVC));
 
         static char file[512];
-        if (StorageRootBuffer) {
-            snprintf(file, sizeof(file), "%scrash_log.txt", StorageRootBuffer);
-        } else {
+        if (Logger::GetCrashLogPath(file, sizeof(file)) == nullptr) {
             file[0] = '\0';
         }
 
@@ -117,13 +168,16 @@ namespace CrashHandler {
                 return;
         }
 
-        // Popup first, logging second: the fork/exec path in
-        // LaunchCrashDialog() only needs data already in memory, while the
-        // CrashLog file writes can deadlock in the very locks the crash
-        // interrupted. Chaining to the previous handler comes last (the
-        // runtime's own handler reports to debuggerd and normally does not
-        // return) -- before this reordering the chain ran FIRST, so the
-        // crash log entries below it never actually made it to the file.
+        // Report order: (1) the raw minimal report above (open/write only,
+        // needs data already in memory); (2) the fork/exec popup below (also
+        // only in-memory data, and a separate process, so even if the
+        // crashing process deadlocks on the way out the popup still comes
+        // up); (3) the stdio-based CrashLog writes and the backtrace (can
+        // deadlock inside malloc/ART locks); (4) chain to the previous
+        // handler so debuggerd still gets its tombstone. -- before this
+        // ordering the chain ran first, so the crash log entries below it
+        // never actually made it to the file.
+        WriteMinimalCrashReport(signalName, signum, info, context);
         LaunchCrashDialog(signalName, info, context);
 
         PrintBuildCrashInfo();
@@ -146,6 +200,9 @@ namespace CrashHandler {
     }
 
     void SetupSignalHandlers() {
+        static bool installed = false;
+        if (installed) return;
+        installed = true;
         struct {
             int signal;
             int index;

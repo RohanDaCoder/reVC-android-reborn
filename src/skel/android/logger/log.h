@@ -7,6 +7,8 @@
 
 #if defined ANDROID
 
+#include <stddef.h>
+
 namespace Logger {
     // Leveled logcat output, all under the single "reVC" tag so
     // `adb logcat -s reVC` (or -s reVC-DEBUG / reVC-CRASH for the engine's
@@ -17,6 +19,11 @@ namespace Logger {
     void LogW(const char* fmt, ...);    // ANDROID_LOG_WARN
     void LogE(const char* fmt, ...);    // ANDROID_LOG_ERROR
     void CrashLog(const char* fmt, ...); // ANDROID_LOG_FATAL, "reVC-CRASH"
+
+    // Absolute path of the crash log ("<storage root>/crash_log.txt") into
+    // buf; returns buf, or nil when no storage root is known yet. Shared by
+    // the file logger and the signal handler so both agree on one path.
+    const char* GetCrashLogPath(char* buf, size_t bufSize);
 }
 #endif
 

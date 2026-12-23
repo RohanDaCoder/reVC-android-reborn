@@ -22,6 +22,29 @@ extern char* StorageRootBuffer;
 // Writes the formatted message to logcat (level/tag) and, when USE_FILE_LOG
 // is compiled in, appends it to the named file next to the game files
 // ("log.txt" for the leveled logs, "crash_log.txt" for CrashLog).
+
+// "<storage root>/<file_name>" into out. The root comes from "--dir" without
+// a trailing separator, and every other consumer (FileMgr, CrashGuard on the
+// Java side) expects the slash -- so add it here when it is missing.
+static void BuildStoragePath(char* out, size_t outSize, const char* fileName)
+{
+    const char* root = StorageRootBuffer;
+    if (root == nullptr || root[0] == '\0') {
+        out[0] = '\0';
+        return;
+    }
+    size_t rootLen = strlen(root);
+    bool needsSlash = root[rootLen - 1] != '/';
+    snprintf(out, outSize, "%s%s%s",
+             root, needsSlash ? "/" : "", fileName);
+}
+
+const char* Logger::GetCrashLogPath(char* buf, size_t bufSize)
+{
+    BuildStoragePath(buf, bufSize, "crash_log.txt");
+    return buf[0] != '\0' ? buf : nullptr;
+}
+
 static void revc_log(int level, const char* tag, const char* file_name, const char* fmt, va_list arg)
 {
     static char buffer[LOG_BUF_SIZE]{};
@@ -30,17 +53,22 @@ static void revc_log(int level, const char* tag, const char* file_name, const ch
     __android_log_print(level, tag, "%s", buffer);
 
 #ifdef USE_FILE_LOG
+    // One handle per target file: a single shared FILE* opened the first time
+    // Logger::Log ran ("log.txt") used to swallow every CrashLog line too --
+    // crash_log.txt never received anything from this path.
     static FILE* flLog = nullptr;
+    static FILE* flCrash = nullptr;
+    FILE** handle = strcmp(file_name, "crash_log.txt") == 0 ? &flCrash : &flLog;
 
-    if (flLog == nullptr && StorageRootBuffer != nullptr) {
+    if (*handle == nullptr && StorageRootBuffer != nullptr) {
             char path[LOG_BUF_SIZE];
-            snprintf(path, sizeof(path), "%s%s", StorageRootBuffer, file_name);
-            flLog = fopen(path, "ab");
+            BuildStoragePath(path, sizeof(path), file_name);
+            *handle = fopen(path, "ab");
     }
 
-    if (flLog == nullptr) return;
-    fprintf(flLog, "%s\n", buffer);
-    fflush(flLog);
+    if (*handle == nullptr) return;
+    fprintf(*handle, "%s\n", buffer);
+    fflush(*handle);
 #endif
 }
 

@@ -56,6 +56,16 @@ JAVA_WRAPPER Java_com_revc_game_GameActivity_nativeInitJavaWrapper(JNIEnv* env, 
 
     g_pJavaWrapper = new CJavaWrapper(env, activity);
     Logger::Log("[INFO]: engine JNI wrapper bound to GameActivity");
+
+    // Install the native crash handlers (SIGSEGV/SIGABRT/SIGFPE/SIGBUS) here:
+    // this is the earliest Android entry point guaranteed to run -- the Java
+    // side calls nativeInitJavaWrapper() from GameActivity.onCreate(), before
+    // the SDL thread starts SDL_main(). The original call site,
+    // InitializeGame() below, is dead code: the launcher's SDLActivity runs
+    // SDL_main directly (SDLMain -> nativeRunMain), so InitializeGame never
+    // executes and, without this, native crashes died silently with no
+    // report and no popup at all.
+    CrashHandler::SetupSignalHandlers();
 }
 
 JAVA_WRAPPER Java_com_revc_game_core_REVC_setGamePath(JNIEnv *env, jobject obj, jstring value)
