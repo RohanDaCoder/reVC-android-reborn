@@ -150,7 +150,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
         // Compose WITHOUT Material 3: the app draws its own design system
         // (see ui/theme and ui/components). Do not enable material3 here.
@@ -166,10 +165,6 @@ android {
 
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
-
-    implementation(libs.appcompat)
-    implementation(libs.material)
-    implementation(libs.constraintlayout)
 
     // Compose stack, deliberately Material-free: reVC ships its own
     // Vice-City design system built on ui + foundation + animation.

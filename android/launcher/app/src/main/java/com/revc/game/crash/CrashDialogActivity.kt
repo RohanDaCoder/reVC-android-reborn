@@ -6,10 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.setContent
 import com.revc.game.R
-import com.revc.game.databinding.ActivityCrashDialogBinding
+import com.revc.game.ReVcLog
+import com.revc.game.ui.screens.CrashScreen
 import java.io.File
 import java.io.IOException
 
@@ -26,31 +28,36 @@ import java.io.IOException
  * Runs in its own task over the dead game; Close and Restart are both in
  * charge of actually ending the process.
  */
-class CrashDialogActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityCrashDialogBinding
+class CrashDialogActivity : ComponentActivity() {
 
     private var crashFile: File? = null
+    private var reason: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityCrashDialogBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        ReVcLog.i("crash dialog: showing")
 
-        val reason = intent.getStringExtra(EXTRA_REASON)
+        reason = intent.getStringExtra(EXTRA_REASON)
             ?.takeIf { it.isNotBlank() }
             ?: getString(R.string.crash_unknown_reason)
-        binding.crashReasonText.text = reason
 
         crashFile = intent.getStringExtra(EXTRA_FILE)
             ?.takeIf { it.isNotBlank() }
             ?.let(::File)
-        binding.crashLogPathText.text = crashFile?.absolutePath
-            ?: getString(R.string.crash_log_unavailable)
 
-        binding.crashCopyButton.setOnClickListener { copyDetails(reason) }
-        binding.crashCloseButton.setOnClickListener { closeApp() }
-        binding.crashRestartButton.setOnClickListener { restartApp() }
+        val logPath = crashFile?.absolutePath ?: getString(R.string.crash_log_unavailable)
+
+        setContent {
+            CrashScreen.Content(
+                reason = reason,
+                logPath = if (crashFile != null) logPath else null,
+                callbacks = CrashScreen.Callbacks(
+                    onCopy = { copyDetails() },
+                    onRestart = { restartApp() },
+                    onClose = { closeApp() },
+                ),
+            )
+        }
 
         // Back must not drop the user onto a frozen game screen: treat it as Close.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -60,7 +67,7 @@ class CrashDialogActivity : AppCompatActivity() {
         })
     }
 
-    private fun copyDetails(reason: String) {
+    private fun copyDetails() {
         // The log is read here, on the tap, not in onCreate: the native
         // handler may still be flushing the file while this dialog comes up.
         val log = crashFile?.let { readTail(it) }.orEmpty()
