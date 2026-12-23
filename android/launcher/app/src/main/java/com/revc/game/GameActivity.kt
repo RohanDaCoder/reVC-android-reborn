@@ -78,6 +78,16 @@ class GameActivity : SDLActivity() {
             return
         }
 
+        // Bind the engine's JNI callback wrapper to this activity. The
+        // engine (AndroidMain.cpp) cannot get it from SDL's nativeSetupJNI:
+        // that symbol resolves to the prebuilt libSDL2.so (loaded first), so
+        // without this call g_pJavaWrapper stays null and neither
+        // onFirstGameFrame() (loading overlay dismissal) nor exitGame()
+        // would ever fire -- the loading screen would hang forever. libreVC
+        // is already loaded at this point (loadLibraries() ran inside
+        // super.onCreate()).
+        nativeInitJavaWrapper()
+
         ensureGameControllerDb(gameDir)
 
         // Draw the game (and our touch controls) behind the camera cutout
@@ -118,6 +128,13 @@ class GameActivity : SDLActivity() {
         // System.loadLibrary("revc") would never find "libreVC.so".
         return arrayOf("SDL2", "openal", "mpg123", "reVC")
     }
+
+    /**
+     * Creates the engine-side CJavaWrapper bound to this activity. Looked up
+     * by symbol name in libreVC.so (AndroidMain.cpp), so it must keep this
+     * exact name. See the call site for why it exists at all.
+     */
+    private external fun nativeInitJavaWrapper()
 
     /**
      * Called from native code (CJavaWrapper::ExitGame in src/skel/android/JavaWrapper.cpp)

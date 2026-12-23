@@ -28,6 +28,36 @@ JAVA_WRAPPER Java_org_libsdl_app_SDLActivity_nativeSetupJNI(JNIEnv* env, jobject
     g_pJavaWrapper = new CJavaWrapper(env, initGame);
 }
 
+// NOTE: the function above is effectively DEAD CODE at runtime. The Java side
+// calls SDLActivity.nativeSetupJNI() (a static method) through SDL.setupJNI(),
+// and the JVM resolves that symbol against the libraries in load order --
+// libSDL2.so (prebuilt, exports its own nativeSetupJNI) is always loaded
+// before libreVC.so, so SDL's implementation wins and this one never runs.
+// With it, g_pJavaWrapper stayed NULL forever: CJavaWrapper::FirstGameFrame()
+// (loading overlay dismissal) and CJavaWrapper::ExitGame() could never fire,
+// which is exactly why the boot loading screen used to hang forever on
+// "Loading game data...".
+//
+// The reliable fix: GameActivity calls this uniquely-named entry point (bound
+// to libreVC.so by its own symbol name, no clash possible) right after
+// super.onCreate() has loaded the native libraries.
+JAVA_WRAPPER Java_com_revc_game_GameActivity_nativeInitJavaWrapper(JNIEnv* env, jobject activity)
+{
+    if(!javaVM) {
+        env->GetJavaVM(&javaVM);
+    }
+
+    // An activity relaunch inside a still-alive process would leak the old
+    // wrapper's global ref -- drop it before making the new one.
+    if(g_pJavaWrapper) {
+        delete g_pJavaWrapper;
+        g_pJavaWrapper = NULL;
+    }
+
+    g_pJavaWrapper = new CJavaWrapper(env, activity);
+    Logger::Log("[INFO]: engine JNI wrapper bound to GameActivity");
+}
+
 JAVA_WRAPPER Java_com_revc_game_core_REVC_setGamePath(JNIEnv *env, jobject obj, jstring value)
 {
     const char* root = env->GetStringUTFChars(value, NULL);
@@ -40,15 +70,15 @@ JAVA_WRAPPER Java_com_revc_game_core_REVC_setGamePath(JNIEnv *env, jobject obj, 
 }
 
 bool AndWrapper::InitLibraries() {
-	g_libREVC = Patch::FindLib("libreVC.so");
+        g_libREVC = Patch::FindLib("libreVC.so");
 
-	if (!g_libREVC) {
-		Logger::Log("[ERROR]: Required libraries not found!");
-		return false;
-	}
+        if (!g_libREVC) {
+                Logger::Log("[ERROR]: Required libraries not found!");
+                return false;
+        }
 
-	Logger::Log("[INFO]: libreVC base: 0x%X", g_libREVC);
-	return true;
+        Logger::Log("[INFO]: libreVC base: 0x%X", g_libREVC);
+        return true;
 }
 
 void AndWrapper::TimeInitialize() {
