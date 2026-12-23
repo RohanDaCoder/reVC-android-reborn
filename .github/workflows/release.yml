@@ -1,0 +1,141 @@
+name: Release
+
+# Tag-based releases: push a v* tag (annotated, semver) and this workflow
+# builds the release APK, publishes a GitHub release with the APK via
+# softprops/action-gh-release, and commits revc_update.json to the
+# 'update-feed' branch for the in-app updater.
+# See docs/RELEASES.md for the full pipeline description.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: android/launcher
+
+    steps:
+      - name: Parse tag into version metadata
+        id: tag
+        working-directory: ${{ github.workspace }}
+        run: python3 .github/scripts/parse_tag.py
+
+      - name: Checkout (with submodules, full history for git describe)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # Optional release signing. Without these secrets the APK is signed with
+      # the debug keystore (fine for testing, but in-app updates only install
+      # over an APK signed with the SAME key -- see docs/RELEASES.md).
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "REVC_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+            echo "REVC_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+            echo "REVC_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}"
+            echo "REVC_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}"
+          } >> "$GITHUB_ENV"
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Build release APK
+        run: >
+          ./gradlew assembleRelease --no-daemon --stacktrace --build-cache
+          -PandroidVersionName=${{ steps.tag.outputs.version_name }}
+          -PandroidVersionCode=${{ steps.tag.outputs.version_code }}
+
+      - name: Prepare release assets and notes
+        working-directory: ${{ github.workspace }}
+        env:
+          VERSION_NAME: ${{ steps.tag.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          APK_NAME="reVC-android-v${VERSION_NAME}.apk"
+          cp android/launcher/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" | awk '{print $1}' > "$APK_NAME.sha256"
+
+          # Release notes: the annotated tag's body, with a fallback.
+          if [ -n "$(git tag -l --format='%(contents:body)' "v${VERSION_NAME}")" ]; then
+            git tag -l --format='%(contents:body)' "v${VERSION_NAME}" > release-notes.md
+          else
+            echo "Release v${VERSION_NAME} of reVC for Android." > release-notes.md
+          fi
+
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VERSION_NAME}"
+          python3 .github/scripts/generate_update_json.py \
+            "$VERSION_NAME" \
+            "${{ steps.tag.outputs.version_code }}" \
+            "$APK_NAME" "$APK_NAME" \
+            "$RELEASE_URL" release-notes.md revc_update.json
+
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+
+      - name: Create GitHub release and upload assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: reVC v${{ steps.tag.outputs.version_name }}
+          body_path: release-notes.md
+          prerelease: ${{ steps.tag.outputs.prerelease == 'true' }}
+          files: |
+            ${{ env.APK_NAME }}
+            ${{ env.APK_NAME }}.sha256
+            revc_update.json
+
+      # The update feed the in-app updater reads (via jsDelivr's CDN and
+      # raw.githubusercontent.com). Only touches plain file downloads, never
+      # the GitHub API, so rate limits cannot break update delivery.
+      - name: Publish revc_update.json to the update-feed branch
+        working-directory: ${{ github.workspace }}
+        env:
+          VERSION_NAME: ${{ steps.tag.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          # Stash the generated manifest outside the work tree: the checkout
+          # below must be able to clobber the root's untracked build output.
+          cp revc_update.json "$RUNNER_TEMP/revc_update.json"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin
+          if git show-ref --verify --quiet refs/remotes/origin/update-feed; then
+            git checkout -f update-feed
+          else
+            git checkout -b update-feed
+          fi
+          cp "$RUNNER_TEMP/revc_update.json" revc_update.json
+          git add revc_update.json
+          git commit -m "chore(release): publish update feed for v${VERSION_NAME}" || true
+          git push origin update-feed
+
+      - name: Summary
+        working-directory: ${{ github.workspace }}
+        run: |
+          {
+            echo "### reVC v${{ steps.tag.outputs.version_name }} published"
+            echo "- APK: ${{ env.APK_NAME }}"
+            echo "- Update feed: \`update-feed\` branch (revc_update.json)"
+          } >> "$GITHUB_STEP_SUMMARY"
