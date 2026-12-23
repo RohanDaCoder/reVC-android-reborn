@@ -29,6 +29,8 @@ This repository is an **Android-only fork**. The shared native engine lives in `
 - **Customizable layout:** Move and resize controls in-game; layouts are saved by gameplay context.
 - **Controller support:** Physical gamepads are supported, and touch controls hide automatically when a controller is connected.
 - **Modern launcher:** A Kotlin-based Material 3 interface shows game-data status and available updates.
+- **Loading screen:** A themed boot screen covers the gap between the app starting and the engine presenting its first frame.
+- **Crash reporter:** Java and native crashes (SIGSEGV, SIGABRT, …) show a popup with the crash reason; the full log is saved to `crash_log.txt` in the game folder.
 - **Save and settings support:** Game saves and user settings are stored in the game directory; language settings use `reVC.ini`.
 - **Device support:** Builds target both `armeabi-v7a` and `arm64-v8a`, with safe-area handling for display cutouts.
 

@@ -105,6 +105,17 @@
             android:preferMinimalPostProcessing="true"
             android:exported="false" />
 
+        <!-- Crash popup: own task on top of the dead game, never in recents.
+             Launched by CrashGuard (Java crashes) or by the engine's signal
+             handler via "am start" (native crashes). -->
+        <activity
+            android:name=".crash.CrashDialogActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ReVC.CrashDialog" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

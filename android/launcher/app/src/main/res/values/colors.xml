@@ -9,6 +9,10 @@
     <color name="vc_status_ok">#4CAF50</color>
     <color name="vc_status_bad">#FF5252</color>
 
+    <!-- Crash popup scrim: mostly-opaque Vice City night, the dead game
+         shows through faintly behind the dialog card. -->
+    <color name="crash_scrim">#E6120C1D</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

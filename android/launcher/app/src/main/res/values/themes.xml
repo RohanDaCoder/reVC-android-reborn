@@ -13,4 +13,14 @@
         <item name="android:statusBarColor">@color/vc_night</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+
+    <!-- Crash popup (CrashDialogActivity): fullscreen but translucent, so the
+         dead game shows faintly behind the dialog card. Its own task (see the
+         manifest), on top of everything. -->
+    <style name="Theme.ReVC.CrashDialog" parent="Theme.ReVC">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@color/crash_scrim</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

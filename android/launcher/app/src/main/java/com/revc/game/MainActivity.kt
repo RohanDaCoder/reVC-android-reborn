@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.revc.game.crash.CrashGuard
 import com.revc.game.databinding.ActivityMainBinding
 import com.revc.game.update.UpdateChecker
 import com.revc.game.update.UpdateInstaller
@@ -49,6 +50,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The launcher is a normal Kotlin app: cover it with the same crash
+        // popup as the game (see CrashGuard for how it works).
+        CrashGuard.install(this)
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

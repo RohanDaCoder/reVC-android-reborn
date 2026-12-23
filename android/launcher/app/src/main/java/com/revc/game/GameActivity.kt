@@ -14,6 +14,7 @@ import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.revc.game.crash.CrashGuard
 import org.libsdl.app.SDLActivity
 import java.io.File
 import java.io.FileOutputStream
@@ -49,6 +50,11 @@ class GameActivity : SDLActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Before super.onCreate(): SDLActivity.onCreate() loads the native
+        // libraries, and an UnsatisfiedLinkError there is the very first
+        // crash this handler exists for.
+        CrashGuard.install(this)
+
         // Android requires super.onCreate() to be called no matter which branch we
         // take afterwards (otherwise ActivityThread throws SuperNotCalledException
         // and the app crashes before showing anything). SDLActivity.onCreate() loads

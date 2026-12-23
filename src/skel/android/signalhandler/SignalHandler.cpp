@@ -9,8 +9,11 @@
 #include "StackTrace.h"
 
 #include <csignal>
+#include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <ucontext.h>
 
 extern int16 g_usLastProcessedModelIndexAutomobile;
@@ -22,6 +25,7 @@ extern char lastFile[123];
 extern int g_iLastRenderedObject;
 extern int lastNvEvent;
 extern CVector lastPos;
+extern char* StorageRootBuffer; // set from "--dir" in src/skel/sdl2/sdl2.cpp main()
 char g_iLastBlock[123];
 char streamimgState[255];
 
@@ -37,6 +41,50 @@ namespace CrashHandler {
         Logger::CrashLog("Build times: %s %s. ABI: %s", __TIME__, __DATE__, (ANDROID_x32 ? "armeabi-v7a" : "arm64-v8a"));
         Logger::CrashLog("Last processed auto and entity: %d %d", g_usLastProcessedModelIndexAutomobile, g_iLastProcessedModelIndexAutoEnt);
         Logger::CrashLog("Last rendered object: %d", g_iLastRenderedObject);
+    }
+
+    // Show the Java-side crash popup (com.revc.game.crash.CrashDialogActivity)
+    // with a one-line reason for this crash. Done from a fork()ed child that
+    // exec()s the "am" command: the child is a separate process, so even if
+    // the crashing process deadlocks on the way out (inside malloc/ART locks,
+    // the very thing that may have killed it), the popup still comes up.
+    void LaunchCrashDialog(const char* signalName, siginfo_t* info, ucontext_t* context)
+    {
+        uintptr_t pc;
+#if ANDROID_x32
+        pc = context->uc_mcontext.arm_pc;
+#else
+        pc = context->uc_mcontext.pc;
+#endif
+
+        static char reason[256];
+        snprintf(reason, sizeof(reason), "%s at 0x%llX (libreVC.so + 0x%llX)",
+                 signalName,
+                 (unsigned long long)(uintptr_t)info->si_addr,
+                 (unsigned long long)(pc - g_libREVC));
+
+        static char file[512];
+        if (StorageRootBuffer) {
+            snprintf(file, sizeof(file), "%scrash_log.txt", StorageRootBuffer);
+        } else {
+            file[0] = '\0';
+        }
+
+        pid_t pid = fork();
+        if (pid == 0) {
+            int devnull = open("/dev/null", O_WRONLY);
+            if (devnull >= 0) {
+                dup2(devnull, STDOUT_FILENO);
+                dup2(devnull, STDERR_FILENO);
+                close(devnull);
+            }
+            execl("/system/bin/am", "am", "start",
+                  "-n", "com.revc.game/com.revc.game.crash.CrashDialogActivity",
+                  "--es", "reason", reason,
+                  "--es", "file", file,
+                  (char*)NULL);
+            _exit(127);
+        }
     }
 
     void SignalHandler(int signum, siginfo_t* info, void* contextPtr) {
@@ -69,14 +117,32 @@ namespace CrashHandler {
                 return;
         }
 
+        // Popup first, logging second: the fork/exec path in
+        // LaunchCrashDialog() only needs data already in memory, while the
+        // CrashLog file writes can deadlock in the very locks the crash
+        // interrupted. Chaining to the previous handler comes last (the
+        // runtime's own handler reports to debuggerd and normally does not
+        // return) -- before this reordering the chain ran FIRST, so the
+        // crash log entries below it never actually made it to the file.
+        LaunchCrashDialog(signalName, info, context);
+
+        PrintBuildCrashInfo();
+        Logger::CrashLog("%s | Fault address: 0x%llX", signalName, (unsigned long long)(uintptr_t)info->si_addr);
+        PRINT_CRASH_STATES(context);
+        CStackTrace::printBacktrace();
+
         if (oldHandler && oldHandler->sa_sigaction) {
             oldHandler->sa_sigaction(signum, info, contextPtr);
         }
 
-        PrintBuildCrashInfo();
-        Logger::CrashLog("%s | Fault address: 0x%X", signalName, info->si_addr);
-        PRINT_CRASH_STATES(context);
-        CStackTrace::printBacktrace();
+        // If the previous handler returned (not the usual case), fall back to
+        // the default disposition so the process dies instead of limping on.
+        struct sigaction dfl;
+        memset(&dfl, 0, sizeof(dfl));
+        dfl.sa_handler = SIG_DFL;
+        sigemptyset(&dfl.sa_mask);
+        sigaction(signum, &dfl, NULL);
+        raise(signum);
     }
 
     void SetupSignalHandlers() {

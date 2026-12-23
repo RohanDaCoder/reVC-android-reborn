@@ -15,6 +15,17 @@
     <!-- Loading screen -->
     <string name="loading_game">Loading game data…</string>
 
+    <!-- Crash handler -->
+    <string name="crash_title">reVC ran into a problem</string>
+    <string name="crash_unknown_reason">Unknown error</string>
+    <string name="crash_log_label">Crash log</string>
+    <string name="crash_log_unavailable">No crash log was saved</string>
+    <string name="crash_copy">Copy details</string>
+    <string name="crash_close">Close</string>
+    <string name="crash_restart">Restart</string>
+    <string name="crash_copied">Crash details copied</string>
+    <string name="crash_clipboard_label">reVC crash details</string>
+
     <!-- In-app updater -->
     <string name="update_available">Update available: v%s</string>
     <string name="update_download">Download &amp; install</string>
