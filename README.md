@@ -28,8 +28,10 @@ This repository is an **Android-only fork**. The shared native engine lives in `
 - **Floating camera control:** Touch the right side of the screen to position the camera stick where it is comfortable.
 - **Customizable layout:** Move and resize controls in-game; layouts are saved by gameplay context.
 - **Controller support:** Physical gamepads are supported, and touch controls hide automatically when a controller is connected.
-- **Modern launcher:** A Kotlin-based Material 3 interface shows game-data status and available updates.
-- **Loading screen:** A themed boot screen covers the gap between the app starting and the engine presenting its first frame.
+- **Modern launcher:** A Kotlin/Jetpack Compose interface in reVC's own Vice City design system (no Material), with game-data status and update offers.
+- **Loading screen with real progress:** The boot screen is driven by the engine itself -- it names the file or stage being loaded, shows a percentage bar, warns when the game folder looks wrong, and reports fatal errors (missing game data no longer hangs forever).
+- **Dedicated update screen:** In-app updates get their own screen with live download percentage, speed, size and ETA, sha256 verification, and one-tap install.
+- **Verbose logcat:** The engine and launcher log their whole story under one tag: `adb logcat -s reVC reVC-DEBUG reVC-CRASH`.
 - **Crash reporter:** Java and native crashes (SIGSEGV, SIGABRT, …) show a popup with the crash reason; the full log is saved to `crash_log.txt` in the game folder.
 - **Save and settings support:** Game saves and user settings are stored in the game directory; language settings use `reVC.ini`.
 - **Device support:** Builds target both `armeabi-v7a` and `arm64-v8a`, with safe-area handling for display cutouts.
@@ -46,7 +48,7 @@ On first launch, grant the requested file access so the game can read its data d
 
 Download the latest APK from [GitHub Releases](https://github.com/RohanDaCoder/reVC-android-reborn/releases).
 
-Releases are built from version tags (`v*`) using GitHub Actions. The app checks a CDN-backed update feed and displays an update card when a newer version is available. Downloads are verified with SHA-256 before the Android package installer is opened.
+Releases are built from version tags (`v*`) using GitHub Actions. The app checks a CDN-backed update feed and displays an update card when a newer version is available. Tapping it opens the dedicated update screen, which downloads with live percentage, speed, size and ETA, verifies the APK with SHA-256, and hands it to the Android package installer.
 
 > [!IMPORTANT]
 > Android only allows an update to install over an existing app when both APKs use the same signing key. Until stable release-signing secrets are configured, builds may use the debug key; in that case, you may need to uninstall the previous build before installing a differently signed release.
@@ -124,7 +126,7 @@ This fork builds on the work of the reVC reverse-engineering project and the And
 - [librw](https://github.com/aap/librw) — the RenderWare-replacement rendering library.
 - [revc-android-port-evolved](https://github.com/codepdbh/revc-android-port-evolved) — the Android port this project continues.
 
-The Android Reborn fork focuses on maintaining the Android experience: the Kotlin/Material 3 launcher, touch interface, automated releases, and in-app updates.
+The Android Reborn fork focuses on maintaining the Android experience: the Kotlin/Compose launcher with its own design system, touch interface, automated releases, and in-app updates.
 
 ---
 
