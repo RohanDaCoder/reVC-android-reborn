@@ -1,0 +1,10 @@
+{
+  "version": "1.1.0",
+  "versionCode": 10100,
+  "apkUrl": "https://github.com/RohanDaCoder/reVC-android-reborn/releases/download/v1.1.0/reVC-android-v1.1.0.apk",
+  "sha256": "85d4b1a7fe9dbc7a15a440f787e0923687f020046b838ca2d16e3514e7305ea4",
+  "size": 10742348,
+  "releaseUrl": "https://github.com/RohanDaCoder/reVC-android-reborn/releases/tag/v1.1.0",
+  "notes": "The parse_tag.py step ran before actions/checkout, so the script file did not exist in the workspace yet and the release run died in 11 seconds. Reorder: checkout first, then parse.",
+  "timestamp": "2026-12-23T14:05:01Z"
+}
