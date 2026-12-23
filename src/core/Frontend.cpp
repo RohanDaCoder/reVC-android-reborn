@@ -2528,7 +2528,16 @@ CMenuManager::DrawBackground(bool transitionCall)
 		}
 	}
 
-	if (m_bShowMouse) {
+	bool showMouseCursor = m_bShowMouse;
+#if defined(ANDROID)
+	// Touch-first device: the finger is the pointer, so the PC cursor
+	// sprite on top of it is noise. This only stops the sprite -- the
+	// menu-mouse injection from CaptureTouchPad() (tap-to-click on menu
+	// items) keeps working, and a real Bluetooth mouse still drives the
+	// menus, it just gets no sprite.
+	showMouseCursor = false;
+#endif
+	if (showMouseCursor) {
 		CRect mouse(0.0f, 0.0f, MENU_X(35.0f), MENU_Y(35.0f));
 		CRect shad(MENU_X(10.0f), MENU_Y(3.0f), MENU_X(45.0f), MENU_Y(38.0f));
 
