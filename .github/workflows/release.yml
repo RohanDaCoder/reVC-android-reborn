@@ -78,6 +78,9 @@ jobs:
           sha256sum "$APK_NAME" | awk '{print $1}' > "$APK_NAME.sha256"
 
           # Release notes: the annotated tag's body, with a fallback.
+          # actions/checkout materializes tag refs as lightweight local tags
+          # (message lost), so fetch the real annotated tag object first.
+          git fetch --force origin tag "v${VERSION_NAME}"
           if [ -n "$(git tag -l --format='%(contents:body)' "v${VERSION_NAME}")" ]; then
             git tag -l --format='%(contents:body)' "v${VERSION_NAME}" > release-notes.md
           else
