@@ -12,8 +12,9 @@
 // happens in bounds-checked Rust; anything unparsable is skipped with a
 // logged warning instead of undefined behavior.
 
-#include "common.h"
 #if defined(REVC_RUST_FILELOADER) && defined(ANDROID)
+
+#include "common.h"
 
 #include <unistd.h>
 #include <stdio.h>
@@ -96,7 +97,7 @@ RsTexdict(const char *name)
         RwTexDictionary *txd = CFileLoader::LoadTexDictionary(name);
         // The Rust side owns the "current" txd across the whole level load;
         // merging into it matches the original's AddTexDictionaries flow.
-        AddTexDictionaries(RwTexDictionaryGetCurrent(), txd);
+        CFileLoader::AddTexDictionaries(RwTexDictionaryGetCurrent(), txd);
         RwTexDictionaryDestroy(txd);
         POP_MEMID();
 }
@@ -153,9 +154,11 @@ static void
 RsIdeObj(const RevcObjRecord *r)
 {
         CSimpleModelInfo *mi = CModelInfo::AddSimpleModel(r->id);
+        float dist[3];
+        dist[0] = r->dist[0]; dist[1] = r->dist[1]; dist[2] = r->dist[2];
         mi->SetModelName(r->model);
         mi->SetNumAtomics(r->num_objs);
-        mi->SetLodDistances(r->dist);
+        mi->SetLodDistances(dist);
         SetModelInfoFlags(mi, r->flags);
         mi->m_firstDamaged = r->damaged;
         mi->SetTexDictionary(r->txd);
@@ -167,9 +170,11 @@ RsIdeTobj(const RevcTimeObjRecord *r)
 {
         CTimeModelInfo *mi = CModelInfo::AddTimeModel(r->obj.id);
         CTimeModelInfo *other;
+        float dist[3];
+        dist[0] = r->obj.dist[0]; dist[1] = r->obj.dist[1]; dist[2] = r->obj.dist[2];
         mi->SetModelName(r->obj.model);
         mi->SetNumAtomics(r->obj.num_objs);
-        mi->SetLodDistances(r->obj.dist);
+        mi->SetLodDistances(dist);
         SetModelInfoFlags(mi, r->obj.flags);
         mi->m_firstDamaged = r->obj.damaged;
         mi->SetTimes(r->time_on, r->time_off);
@@ -244,7 +249,7 @@ RsIdeCar(const RevcVehicleRecord *r)
 
         mi->m_handlingId = mod_HandlingManager.GetHandlingId(r->handling_id);
 
-        switch(r->class){
+        switch(r->vclass){
         case REVC_VEHICLE_CLASS_NORMAL:
                 mi->m_vehicleClass = CCarCtrl::NORMAL; break;
         case REVC_VEHICLE_CLASS_POORFAMILY:

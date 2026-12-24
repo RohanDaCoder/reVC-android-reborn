@@ -34,7 +34,7 @@ extern "C" {
 #define REVC_VEHICLE_KIND_PLANE 4
 #define REVC_VEHICLE_KIND_BIKE  5
 
-/* Vehicle traffic classes (RevcVehicleRecord.class); OTHER means the line
+/* Vehicle traffic classes (RevcVehicleRecord.vclass); OTHER means the line
  * carried no class the engine recognizes and the engine-default class
  * stays in place, like the original strcmp chain falling through. */
 #define REVC_VEHICLE_CLASS_NORMAL       0
@@ -101,7 +101,7 @@ typedef struct RevcVehicleRecord {
 	const char *handling_id;
 	const char *game_name; /* underscores already replaced by spaces */
 	uint8_t kind;
-	uint8_t class;
+	uint8_t vclass;
 	uint32_t frequency;
 	int32_t level;
 	uint32_t comp_rules;

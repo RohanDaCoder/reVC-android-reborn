@@ -45,7 +45,7 @@ fn main() {
     field!(RevcVehicleRecord, handling_id);
     field!(RevcVehicleRecord, game_name);
     field!(RevcVehicleRecord, kind);
-    field!(RevcVehicleRecord, class);
+    field!(RevcVehicleRecord, vclass);
     field!(RevcVehicleRecord, frequency);
     field!(RevcVehicleRecord, level);
     field!(RevcVehicleRecord, comp_rules);
