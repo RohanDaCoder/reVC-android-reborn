@@ -33,27 +33,28 @@ The tag message becomes the release notes (the in-app card shows the first
 
 In-app updates only install **over an APK signed with the same key**. Debug
 keystore builds differ on every machine, so real releases must use one stable
-key. Generate one (once):
+key. One was generated once (2026-12-24) with the owner's identity:
 
-```bash
-keytool -genkeypair -v -keystore revc-release.keystore -alias revc \
-  -keyalg RSA -keysize 4096 -validity 10000
+```text
+alias       revc-release
+certificate CN=AL Zami Rohan, OU=reVC Android, O=RohanDaCoder, C=BD
+key         RSA 2048, valid until 2054 (10000 days)
+SHA-256     AF:6E:3A:FA:29:EF:B6:BE:99:27:FE:47:FD:EB:7D:64:A6:65:85:88:A1:28:40:C9:69:7A:36:11:14:4C:16:F2
 ```
 
-Then add these repository secrets (Settings → Secrets and variables →
-Actions), and the workflow picks them up automatically:
+The repository secrets (Settings → Secrets and variables → Actions) are set
+up and the workflow picks them up automatically:
 
 | Secret | Value |
 | --- | --- |
 | `ANDROID_KEYSTORE_BASE64` | `base64 -w0 revc-release.keystore` output |
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-| `ANDROID_KEY_ALIAS` | `revc` |
+| `ANDROID_KEY_ALIAS` | `revc-release` |
 | `ANDROID_KEY_PASSWORD` | the key password |
 
-Until the secrets exist, releases are signed with the debug keystore — fine
-for testing, but users will have to uninstall/reinstall when a properly
-signed release arrives. **Set the secrets up before your first public
-release.**
+The keystore itself lives only in the owner's backup (never in this
+repository); losing it means future releases cannot install as updates
+over already-installed builds.
 
 ## The update feed: `revc_update.json`
 
