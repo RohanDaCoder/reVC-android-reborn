@@ -33,15 +33,21 @@ function(revc_link_rust_loader ENGINE_TARGET)
                 return()
         endif()
 
-        # Map the Android ABI to a Rust target triple.
+        # Map the Android ABI to a Rust target triple and the NDK's
+        # (differently-spelled) clang wrapper prefix: Rust says armv7-,
+        # the NDK ships armv7a-.
         if(ANDROID_ABI STREQUAL "arm64-v8a")
                 set(RUST_TRIPLE aarch64-linux-android)
+                set(NDK_CLANG_PREFIX aarch64-linux-android)
         elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
                 set(RUST_TRIPLE armv7-linux-androideabi)
+                set(NDK_CLANG_PREFIX armv7a-linux-androideabi)
         elseif(ANDROID_ABI STREQUAL "x86_64")
                 set(RUST_TRIPLE x86_64-linux-android)
+                set(NDK_CLANG_PREFIX x86_64-linux-android)
         elseif(ANDROID_ABI STREQUAL "x86")
                 set(RUST_TRIPLE i686-linux-android)
+                set(NDK_CLANG_PREFIX i686-linux-android)
         else()
                 message(WARNING "no Rust target for ANDROID_ABI=${ANDROID_ABI} - building with the C++ data-file loader")
                 return()
@@ -75,7 +81,7 @@ function(revc_link_rust_loader ENGINE_TARGET)
                 set(REVC_ANDROID_API 24)
         endif()
 
-        set(REVC_RUST_CLANG "${REVC_NDK_BIN}/${RUST_TRIPLE}${REVC_ANDROID_API}-clang")
+        set(REVC_RUST_CLANG "${REVC_NDK_BIN}/${NDK_CLANG_PREFIX}${REVC_ANDROID_API}-clang")
         set(REVC_RUST_AR "${REVC_NDK_BIN}/llvm-ar")
         if(NOT EXISTS "${REVC_RUST_CLANG}")
                 message(FATAL_ERROR "REVC_RUST_FILELOADER: NDK linker not found at ${REVC_RUST_CLANG}")
