@@ -1028,11 +1028,13 @@ CVehicleModelInfo::LoadVehicleColours(void)
 		}else if(section == COLOURS){
 			sscanf(&line[start],	// BUG: games doesn't add start
 				"%d %d %d", &r, &g, &b);
-			ms_vehicleColourTable[numCols].red = r;
-			ms_vehicleColourTable[numCols].green = g;
-			ms_vehicleColourTable[numCols].blue = b;
-			ms_vehicleColourTable[numCols].alpha = 0xFF;
-			numCols++;
+			if(numCols < 256){
+				ms_vehicleColourTable[numCols].red = r;
+				ms_vehicleColourTable[numCols].green = g;
+				ms_vehicleColourTable[numCols].blue = b;
+				ms_vehicleColourTable[numCols].alpha = 0xFF;
+				numCols++;
+			}
 		}else if(section == CARS){
 			n = sscanf(&line[start],	// BUG: games doesn't add start
 				"%s %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
@@ -1045,8 +1047,16 @@ CVehicleModelInfo::LoadVehicleColours(void)
 				&colors[10], &colors[11],
 				&colors[12], &colors[13],
 				&colors[14], &colors[15]);
+			if(n < 1)
+				continue;
 			CVehicleModelInfo *mi = (CVehicleModelInfo*)CModelInfo::GetModelInfo(name, nil);
-			assert(mi);
+			// assert(mi) here was compiled out of release builds, so a
+			// carcols.dat entry naming a model no IDE defined (modded
+			// data packs do this) wrote through nil below. Skip it.
+			if(mi == nil){
+				debug("LoadVehicleColours: no vehicle model %s, skipping\n", name);
+				continue;
+			}
 			mi->m_numColours = (n-1)/2;
 			for(i = 0; i < mi->m_numColours; i++){
 				mi->m_colours1[i] = colors[i*2 + 0];
