@@ -155,5 +155,24 @@ mod tests {
         }
         add_route_point(1, [99.0, 0.0, 0.0]);
         assert_eq!(get_route_this_point_is_on(NUM_PED_ROUTES as i16 - 1), 1);
+
+        // The same round trip through the C ABI, last so the shared
+        // static stays sequential (this used to be a separate #[test] in
+        // ffi.rs, which raced this one on the table ~4% of runs).
+        routes_through_the_abi();
+    }
+
+    fn routes_through_the_abi() {
+        crate::ffi::revc_rs_routes_initialise();
+        let pos = [1.0f32, 2.0, 3.0];
+        // SAFETY: pos points at a valid float triple.
+        unsafe { crate::ffi::revc_rs_routes_add_route_point(7, pos.as_ptr()) };
+        assert_eq!(crate::ffi::revc_rs_routes_get_route_start(7), 0);
+        let mut out = [0.0f32; 3];
+        // SAFETY: out points at a writable float triple.
+        unsafe { crate::ffi::revc_rs_routes_get_point_position(0, out.as_mut_ptr()) };
+        assert_eq!(out, [1.0, 2.0, 3.0]);
+        crate::ffi::revc_rs_routes_remove_route(7);
+        assert_eq!(crate::ffi::revc_rs_routes_get_route_start(7), -1);
     }
 }

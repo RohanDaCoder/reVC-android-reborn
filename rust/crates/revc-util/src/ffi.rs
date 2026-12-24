@@ -222,19 +222,4 @@ mod tests {
         // The out "direction" is a speed: 100m over 10s = 10 m/s.
         assert!((dir[0] - 10.0).abs() < 1e-4);
     }
-
-    #[test]
-    fn routes_through_the_abi() {
-        revc_rs_routes_initialise();
-        let pos = [1.0f32, 2.0, 3.0];
-        // SAFETY: pos points at a valid float triple.
-        unsafe { revc_rs_routes_add_route_point(7, pos.as_ptr()) };
-        assert_eq!(revc_rs_routes_get_route_start(7), 0);
-        let mut out = [0.0f32; 3];
-        // SAFETY: out points at a writable float triple.
-        unsafe { revc_rs_routes_get_point_position(0, out.as_mut_ptr()) };
-        assert_eq!(out, [1.0, 2.0, 3.0]);
-        revc_rs_routes_remove_route(7);
-        assert_eq!(revc_rs_routes_get_route_start(7), -1);
-    }
 }
