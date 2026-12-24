@@ -161,3 +161,72 @@ gcc -I rust/include scripts/layout_probe.c -o /tmp/layout_c && /tmp/layout_c > /
 (cd rust && cargo run --quiet --example layout_probe > /tmp/rs.txt)
 diff /tmp/c.txt /tmp/rs.txt   # expect only the RevcZoneRecord.type/kind name
 ```
+
+---
+
+# Porting notes: revc-util (the small-file sweep)
+
+The second churn of the migration: a sweep of small, low-coupling C++
+files, each ported behind `REVC_RUST_UTIL` (linked when cargo is
+available) with the original bodies kept as the fallback.
+
+## Scope
+
+| Original | Rust | Where |
+|---|---|---|
+| `src/core/IniFile.cpp` (parse half) | `load_ini` | `revc-loader/src/inifile.rs` (a data file, so it lives with the loader) |
+| `src/save/Date.cpp` (`operator>`/`<`/`==`) | `cmp` over an ABI twin | `revc-util/src/date.rs` |
+| `src/control/Curves.cpp` | `speed_scale_factor`, `curve_point` | `revc-util/src/curves.rs` |
+| `src/peds/PedRoutes.cpp` (whole table) | `pedroutes` (Mutex-protected 200-slot static) | `revc-util/src/pedroutes.rs` |
+
+Not ported from the same size bracket, deliberately: `TimeStep.cpp`
+(constants only), `Lists.cpp` (pool allocators), `Rect.cpp` /
+`TimeModelInfo.cpp` / `WeaponModelInfo.cpp` (inline value types and pool
+objects where an FFI hop adds nothing), `PowerPoints.cpp` (empty stubs),
+`obrstr.cpp` (debug console buffer), `Bones.cpp` (a lookup table; porting
+would duplicate it behind an FFI hop), `WindModifiers.cpp` (camera+RNG
+globals), `ModelIndices.cpp` (an X-macro over ~200 engine globals).
+
+## Deliberate differences
+
+1. **Out-of-range `CRouteNode` indices** were unchecked `gaRoutes[point]`
+   (undefined behavior): they now read as no route (-1) / zero position.
+   `PedAI` already bounds-checks the reads it makes.
+2. **A full route table** (`AddRoutePoint` with all 200 slots taken)
+   wrote out of bounds without `FIX_BUGS`; it drops the point in both
+   modes now.
+3. **`RemoveRoute`** implements the `FIX_BUGS` memmove shift only (this
+   fork builds with `FIX_BUGS`); the old overlapping copy is gone with
+   the fallback path.
+4. **`gta3.ini` with a single line**: the original re-`sscanf`'d the
+   stale buffer for the second value (reading line one again); the port
+   keeps the default for a missing second line.
+5. **The ini clamp** uses `f32::clamp` (0.5, 3.0), which - like the
+   engine's `Min(3.0f, Max(0.5f, v))` macros - passes a NaN through
+   instead of clamping it.
+6. `CDate`'s constructor and `PopulateDateFields` stay C++ (plain field
+   writes); only the comparisons cross the ABI, guarded by a
+   `static_assert(sizeof(CDate) == sizeof(RevcDate))`.
+
+## Test mapping
+
+* `date.rs` - the field-precedence chain (each of the six fields decides
+  before the next), equality across all fields.
+* `curves.rs` - the dot-product branch (`dp > 0.9`), the cross term
+  (line-to-line offset, not point offset), linear interpolation on a
+  straight road, and the out "direction" being a speed (100 m over 10 s
+  = 10 m/s); `FIX_BUGS` only moves the boundary comparison.
+* `pedroutes.rs` - add/read/remove semantics incl. the shift and the
+  freed tail, neutral out-of-range reads, full-table drop. One
+  sequential test because the table is a shared static.
+* `inifile.rs` - both lines parse, clamping both directions, missing
+  file, unparsable and empty lines, only the first two lines counting.
+* `ffi.rs` tests in both crates - the C ABI round trip.
+
+## Verification
+
+* `cargo fmt` / `cargo clippy --all-targets --all-features -- -D warnings`
+  clean; `cargo test` 40 tests green (toolchain: rustc 1.100.1).
+* Host `g++ -fsyntax-only` passes for all four C++ shims in BOTH paths
+  (with and without `REVC_RUST_UTIL`), against the real engine headers.
+* Android CI compiles and links both ABIs.

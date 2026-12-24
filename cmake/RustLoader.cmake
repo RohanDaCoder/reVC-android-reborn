@@ -92,12 +92,16 @@ function(revc_link_rust_loader ENGINE_TARGET)
 
         set(REVC_CARGO_TARGET_DIR "${REVC_RUST_REPO_ROOT}/rust/target")
         set(REVC_RUST_LIB "${REVC_CARGO_TARGET_DIR}/${RUST_TRIPLE}/release/librevc_loader.a")
+        # Small engine helpers (CDate/CCurves/CRouteNode): same cargo
+        # invocation builds every workspace member.
+        set(REVC_RUST_UTIL_LIB "${REVC_CARGO_TARGET_DIR}/${RUST_TRIPLE}/release/librevc_util.a")
 
         # A custom target instead of a configure-time execute_process so an
         # incremental build picks up Rust source changes (cargo no-ops when
         # fresh).
         add_custom_command(
                 OUTPUT "${REVC_RUST_LIB}"
+                BYPRODUCTS "${REVC_RUST_UTIL_LIB}"
                 COMMAND ${CMAKE_COMMAND} -E env
                         "CARGO_TARGET_${RUST_TRIPLE_UPPER}_LINKER=${REVC_RUST_CLANG}"
                         "CARGO_TARGET_${RUST_TRIPLE_UPPER}_AR=${REVC_RUST_AR}"
@@ -105,15 +109,22 @@ function(revc_link_rust_loader ENGINE_TARGET)
                         --manifest-path ${REVC_RUST_REPO_ROOT}/rust/Cargo.toml
                         --target-dir ${REVC_CARGO_TARGET_DIR}
                 WORKING_DIRECTORY ${REVC_RUST_REPO_ROOT}
-                COMMENT "Building revc-loader (${RUST_TRIPLE}) with cargo"
+                COMMENT "Building the Rust workspace (${RUST_TRIPLE}) with cargo"
                 VERBATIM)
         add_custom_target(revc_rust_loader ALL DEPENDS "${REVC_RUST_LIB}")
 
         add_library(revc_rust STATIC IMPORTED GLOBAL)
         set_target_properties(revc_rust PROPERTIES IMPORTED_LOCATION "${REVC_RUST_LIB}")
 
+        if(EXISTS "${REVC_RUST_REPO_ROOT}/rust/crates/revc-util/Cargo.toml")
+                add_library(revc_rust_util STATIC IMPORTED GLOBAL)
+                set_target_properties(revc_rust_util PROPERTIES IMPORTED_LOCATION "${REVC_RUST_UTIL_LIB}")
+                target_link_libraries(${ENGINE_TARGET} PRIVATE revc_rust_util)
+                target_compile_definitions(${ENGINE_TARGET} PRIVATE REVC_RUST_UTIL)
+        endif()
+
         target_link_libraries(${ENGINE_TARGET} PRIVATE revc_rust)
         add_dependencies(${ENGINE_TARGET} revc_rust_loader)
         target_compile_definitions(${ENGINE_TARGET} PRIVATE REVC_RUST_FILELOADER)
-        message(STATUS "Rust data-file loader enabled (${RUST_TRIPLE}, API ${REVC_ANDROID_API})")
+        message(STATUS "Rust engine code enabled (${RUST_TRIPLE}, API ${REVC_ANDROID_API})")
 endfunction()
