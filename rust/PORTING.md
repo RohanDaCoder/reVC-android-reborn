@@ -120,6 +120,15 @@ Vice City data none of these paths differ.
     `RsIplInst` skips the instance on nil instead (the C++ fallback got
     the same guard), and the caps in `config.h` were raised (buildings
     7000->8500, dummies 2340->4500, treadables 1->256).
+11. **Short CARS lines.** Stock `default.ide` writes boats/helicopters
+    with eleven tokens and planes with twelve (no `misc`/`wheelScale`
+    tail); the original's partial `sscanf` accepted them. Requiring all
+    thirteen skipped every boat/plane/heli vehicle model, and the first
+    `carcols.dat` entry naming one then crashed `LoadVehicleColours` on
+    a nil modelinfo (its `assert(mi)` is compiled out of release). The
+    port requires eleven fields and defaults the tail to zero, and
+    `LoadVehicleColours` now skips unknown models instead of
+    dereferencing nil.
 
 ## Preserved quirks (do not "fix")
 

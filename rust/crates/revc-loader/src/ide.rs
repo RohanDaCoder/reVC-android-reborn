@@ -277,8 +277,16 @@ fn parse_hier(tokens: &[&[u8]]) -> Option<HierRecord> {
 ///
 /// An unknown `type` hit `assert(0)` (release builds: an unset vehicle
 /// type); this port skips the line instead.
+///
+/// Only eleven fields are required: stock Vice City `default.ide` writes
+/// boats and helicopters with eleven tokens and planes with twelve
+/// (no `misc`/`wheelScale` tail), and the original's partial `sscanf`
+/// accepted those lines. Requiring all thirteen skipped every
+/// boat/plane/heli model, which then crashed `LoadVehicleColours` on a
+/// nil modelinfo. Missing tail fields default to zero (the original
+/// used stale stack values; boats/helis ignore both fields anyway).
 fn parse_vehicle(tokens: &[&[u8]]) -> Option<VehicleRecord> {
-    if tokens.len() < 13 {
+    if tokens.len() < 11 {
         return None;
     }
     let kind = match tokens[3] {
@@ -317,8 +325,14 @@ fn parse_vehicle(tokens: &[&[u8]]) -> Option<VehicleRecord> {
         frequency: tokens::parse_i32(tokens[8]).unwrap_or(0) as u32,
         level: tokens::parse_i32(tokens[9]).unwrap_or(0),
         comp_rules: tokens::parse_hex_u32(tokens[10]).unwrap_or(0),
-        misc: tokens::parse_i32(tokens[11]).unwrap_or(0),
-        wheel_scale: tokens::parse_f32(tokens[12]).unwrap_or(0.0),
+        misc: tokens
+            .get(11)
+            .and_then(|t| tokens::parse_i32(t))
+            .unwrap_or(0),
+        wheel_scale: tokens
+            .get(12)
+            .and_then(|t| tokens::parse_f32(t))
+            .unwrap_or(0.0),
     })
 }
 
@@ -473,4 +487,31 @@ fn parse_2dfx(tokens: &[&[u8]], line: &[u8]) -> Option<TwoDEffectRecord> {
         effect_type,
         effect,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn toks(line: &str) -> Vec<&[u8]> {
+        line.split_whitespace().map(str::as_bytes).collect()
+    }
+
+    #[test]
+    fn vehicle_short_lines_default_the_tail_fields() {
+        // Stock default.ide: boats/helicopters carry eleven tokens,
+        // planes twelve; the tail fields default to zero.
+        let boat = parse_vehicle(&toks("136 rio rio boat RIO RIO null leisureboat 10 7 0"))
+            .expect("eleven-token boat line parses");
+        assert!(matches!(boat.kind, VehicleKind::Boat));
+        assert_eq!(boat.misc, 0);
+        assert_eq!(boat.wheel_scale, 0.0);
+
+        let plane = parse_vehicle(&toks(
+            "180 airtrain airtrain plane AIRTRAIN AEROPL null ignore 10 7 0 257",
+        ))
+        .expect("twelve-token plane line parses");
+        assert!(matches!(plane.kind, VehicleKind::Plane));
+        assert_eq!(plane.misc, 257);
+    }
 }
