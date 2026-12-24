@@ -93,9 +93,9 @@ class GameActivity : SDLActivity() {
 
         // Draw the game (and our touch controls) behind the camera cutout
         // consistently in landscape, instead of the system letterboxing around it --
-        // our TouchControlsView reads the actual safe-area insets and steers controls
-        // clear of it either way, but the game view itself should still fill the
-        // whole screen.
+        // our TouchControlsView forwards the actual safe-area insets to the Rust
+        // touch layer, which keeps controls clear of it either way, but the game view
+        // itself should still fill the whole screen.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -103,9 +103,11 @@ class GameActivity : SDLActivity() {
 
         // libreVC.so is already loaded at this point (loadLibraries(), called from
         // within super.onCreate(), just did it), so TouchControlsView's native
-        // methods resolve fine without a separate System.loadLibrary.
+        // methods resolve fine without a separate System.loadLibrary. The game dir
+        // is where the Rust touch layer finds/saves touchhud.ini (HUD editor
+        // layout persistence).
         mLayout.addView(
-            TouchControlsView(this),
+            TouchControlsView(this, gameDir.absolutePath),
             ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT

@@ -35,26 +35,33 @@ long _dwOperatingSystemVersion;
 #if defined ANDROID
 #include <jni.h>
 #include "JavaWrapper.h"
+#include "rust/include/revc_touch.h"
+#if defined REVC_RUST_TOUCH
+// For the game-context computation CaptureTouchPad() pushes to Rust each
+// frame (menu / cutscene / in-vehicle); Frontend.h is already included above.
+#include "CutsceneMgr.h"
+#include "PlayerInfo.h"
+#include "General.h"
+#endif
 #if defined ANDROID
 #include "logger/log.h"
 #endif
-#include "TouchControls.h"
 extern char* StorageRootBuffer;
 #endif
 
-#define MAX_SUBSYSTEMS		(16)
+#define MAX_SUBSYSTEMS          (16)
 
 rw::EngineOpenParams openParams;
 
-static RwBool		  ForegroundApp = TRUE;
-static RwBool		  WindowIconified = FALSE;
-static RwBool		  WindowFocused = TRUE;
+static RwBool             ForegroundApp = TRUE;
+static RwBool             WindowIconified = FALSE;
+static RwBool             WindowFocused = TRUE;
 
-static RwBool		  RwInitialised = FALSE;
+static RwBool             RwInitialised = FALSE;
 
 static RwSubSystemInfo GsubSysInfo[MAX_SUBSYSTEMS];
-static RwInt32		GnumSubSystems = 0;
-static RwInt32		GcurSel = 0, GcurSelVM = 0;
+static RwInt32          GnumSubSystems = 0;
+static RwInt32          GcurSel = 0, GcurSelVM = 0;
 
 static RwBool useDefault;
 
@@ -86,11 +93,11 @@ char gSelectedJoystickName[128] = "";
 void _psCreateFolder(const char *path)
 {
 #if defined(ANDROID)
-	const char* pathroot = StorageRootBuffer;
-	char dbPath[1024];
-	snprintf(dbPath, sizeof(dbPath), "%s/%s", pathroot, path);
-	mkdir(dbPath, 0755);
-	debug("Creating Folder Path: %s", dbPath);
+        const char* pathroot = StorageRootBuffer;
+        char dbPath[1024];
+        snprintf(dbPath, sizeof(dbPath), "%s/%s", pathroot, path);
+        mkdir(dbPath, 0755);
+        debug("Creating Folder Path: %s", dbPath);
 #else
     debug("Creating Folder Path: %s", path);
     struct stat info;
@@ -99,7 +106,7 @@ void _psCreateFolder(const char *path)
 
     if (lstat(fullpath, &info) != 0) {
         if (errno == ENOENT || (errno != EACCES && !S_ISDIR(info.st_mode))) {
-		debug("Creating Folder FullPath: %s", fullpath);
+                debug("Creating Folder FullPath: %s", fullpath);
             mkdir(fullpath, 0755);
         }
     }
@@ -171,11 +178,11 @@ psGrabScreen(RwCamera *pCamera)
 {
 #ifndef LIBRW
     RwRaster *pRaster = RwCameraGetRaster(pCamera);
-	if (RwImage *pImage = RwImageCreate(pRaster->width, pRaster->height, 32)) {
-		RwImageAllocatePixels(pImage);
-		RwImageSetFromRaster(pImage, pRaster);
-		return pImage;
-	}
+        if (RwImage *pImage = RwImageCreate(pRaster->width, pRaster->height, 32)) {
+                RwImageAllocatePixels(pImage);
+                RwImageSetFromRaster(pImage, pRaster);
+                return pImage;
+        }
 #else
     rw::Image *image = RwCameraGetRaster(pCamera)->toImage();
     image->removeMask();
@@ -197,7 +204,7 @@ psTimer(void)
 #elif defined(CLOCK_MONOTONIC_FAST)
     clock_gettime(CLOCK_MONOTONIC_FAST, &start);
 #else
-	clock_gettime(CLOCK_MONOTONIC, &start);
+        clock_gettime(CLOCK_MONOTONIC, &start);
 #endif
     return start.tv_sec * 1000.0 + start.tv_nsec/1000000.0;
 }
@@ -248,9 +255,9 @@ psNativeTextureSupport(void)
  *****************************************************************************
  */
 #ifdef UNDER_CE
-#define CMDSTR	LPWSTR
+#define CMDSTR  LPWSTR
 #else
-#define CMDSTR	LPSTR
+#define CMDSTR  LPSTR
 #endif
 
 /*
@@ -275,60 +282,60 @@ psInitialize(void)
     WindowFocused = TRUE;
     WindowIconified = FALSE;
 
-    PsGlobal.joy1id	= -1;
-    PsGlobal.joy2id	= -1;
+    PsGlobal.joy1id     = -1;
+    PsGlobal.joy2id     = -1;
 
     CFileMgr::Initialise();
 
 #ifdef PS2_MENU
     CPad::Initialise();
-	CPad::GetPad(0)->Mode = 0;
+        CPad::GetPad(0)->Mode = 0;
 
-	CGame::frenchGame = false;
-	CGame::germanGame = false;
-	CGame::nastyGame = true;
-	CMenuManager::m_PrefsAllowNastyGame = true;
+        CGame::frenchGame = false;
+        CGame::germanGame = false;
+        CGame::nastyGame = true;
+        CMenuManager::m_PrefsAllowNastyGame = true;
 
-	// Mandatory for Linux(Unix? Posix?) to set lang. to environment lang.
-	setlocale(LC_ALL, "");
+        // Mandatory for Linux(Unix? Posix?) to set lang. to environment lang.
+        setlocale(LC_ALL, "");
 
-	char *systemLang, *keyboardLang;
+        char *systemLang, *keyboardLang;
 
-	systemLang = setlocale (LC_ALL, NULL);
-	keyboardLang = setlocale (LC_CTYPE, NULL);
+        systemLang = setlocale (LC_ALL, NULL);
+        keyboardLang = setlocale (LC_CTYPE, NULL);
 
-	short lang;
-	lang = !strncmp(systemLang, "fr_",3) ? LANG_FRENCH :
-					!strncmp(systemLang, "de_",3) ? LANG_GERMAN :
-					!strncmp(systemLang, "en_",3) ? LANG_ENGLISH :
-					!strncmp(systemLang, "it_",3) ? LANG_ITALIAN :
-					!strncmp(systemLang, "es_",3) ? LANG_SPANISH :
-					LANG_OTHER;
+        short lang;
+        lang = !strncmp(systemLang, "fr_",3) ? LANG_FRENCH :
+                                        !strncmp(systemLang, "de_",3) ? LANG_GERMAN :
+                                        !strncmp(systemLang, "en_",3) ? LANG_ENGLISH :
+                                        !strncmp(systemLang, "it_",3) ? LANG_ITALIAN :
+                                        !strncmp(systemLang, "es_",3) ? LANG_SPANISH :
+                                        LANG_OTHER;
 
-	if ( lang  == LANG_ITALIAN )
-		CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_ITALIAN;
-	else if ( lang  == LANG_SPANISH )
-		CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_SPANISH;
-	else if ( lang  == LANG_GERMAN )
-	{
-		CGame::germanGame = true;
-		CGame::nastyGame = false;
-		CMenuManager::m_PrefsAllowNastyGame = false;
-		CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_GERMAN;
-	}
-	else if ( lang  == LANG_FRENCH )
-	{
-		CGame::frenchGame = true;
-		CGame::nastyGame = false;
-		CMenuManager::m_PrefsAllowNastyGame = false;
-		CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_FRENCH;
-	}
-	else
-		CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_AMERICAN;
+        if ( lang  == LANG_ITALIAN )
+                CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_ITALIAN;
+        else if ( lang  == LANG_SPANISH )
+                CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_SPANISH;
+        else if ( lang  == LANG_GERMAN )
+        {
+                CGame::germanGame = true;
+                CGame::nastyGame = false;
+                CMenuManager::m_PrefsAllowNastyGame = false;
+                CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_GERMAN;
+        }
+        else if ( lang  == LANG_FRENCH )
+        {
+                CGame::frenchGame = true;
+                CGame::nastyGame = false;
+                CMenuManager::m_PrefsAllowNastyGame = false;
+                CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_FRENCH;
+        }
+        else
+                CMenuManager::m_PrefsLanguage = CMenuManager::LANGUAGE_AMERICAN;
 
-	FrontEndMenuManager.InitialiseMenuContentsAfterLoadingGame();
+        FrontEndMenuManager.InitialiseMenuContentsAfterLoadingGame();
 
-	TheMemoryCard.Init();
+        TheMemoryCard.Init();
 #else
     C_PcSave::SetSaveDirectory(_psGetUserFilesFolder());
 
@@ -354,17 +361,17 @@ psInitialize(void)
     debug("Available physical memory %u\n", systemInfo.freeram);
 #else
     uint64_t size = 0;
-	uint64_t page_size = 0;
-	size_t uint64_len = sizeof(uint64_t);
-	size_t ull_len = sizeof(unsigned long long);
-	sysctl((int[]){CTL_HW, HW_PAGESIZE}, 2, &page_size, &ull_len, NULL, 0);
-	sysctl((int[]){CTL_HW, HW_MEMSIZE}, 2, &size, &uint64_len, NULL, 0);
-	vm_statistics_data_t vm_stat;
-	mach_msg_type_number_t count = HOST_VM_INFO_COUNT;
-	host_statistics(mach_host_self(), HOST_VM_INFO, (host_info_t)&vm_stat, &count);
-	_dwMemAvailPhys = (uint64_t)(vm_stat.free_count * page_size);
-	debug("Physical memory size %llu\n", _dwMemAvailPhys);
-	debug("Available physical memory %llu\n", size);
+        uint64_t page_size = 0;
+        size_t uint64_len = sizeof(uint64_t);
+        size_t ull_len = sizeof(unsigned long long);
+        sysctl((int[]){CTL_HW, HW_PAGESIZE}, 2, &page_size, &ull_len, NULL, 0);
+        sysctl((int[]){CTL_HW, HW_MEMSIZE}, 2, &size, &uint64_len, NULL, 0);
+        vm_statistics_data_t vm_stat;
+        mach_msg_type_number_t count = HOST_VM_INFO_COUNT;
+        host_statistics(mach_host_self(), HOST_VM_INFO, (host_info_t)&vm_stat, &count);
+        _dwMemAvailPhys = (uint64_t)(vm_stat.free_count * page_size);
+        debug("Physical memory size %llu\n", _dwMemAvailPhys);
+        debug("Available physical memory %llu\n", size);
 #endif
 
     TheText.Unload();
@@ -434,9 +441,9 @@ RwChar **_psGetVideoModeList()
 
     _VMList = (RwChar **)RwCalloc(numModes, sizeof(RwChar*));
 
-    for ( i = 0; i < numModes; i++	)
+    for ( i = 0; i < numModes; i++      )
     {
-        RwVideoMode			vm;
+        RwVideoMode                     vm;
 
         RwEngineGetVideoModeInfo(&vm, i);
 
@@ -484,9 +491,9 @@ RwBool IsForegroundApp()
 RwBool
 psSelectDevice()
 {
-    RwVideoMode			vm;
-    RwInt32				subSysNum;
-    RwInt32				AutoRenderer = 0;
+    RwVideoMode                 vm;
+    RwInt32                             subSysNum;
+    RwInt32                             AutoRenderer = 0;
 
     RwBool modeFound = FALSE;
 
@@ -527,48 +534,48 @@ psSelectDevice()
 
 #ifndef IMPROVED_VIDEOMODE
     if (!useDefault)
-	{
-		if (_psGetVideoModeList()[FrontEndMenuManager.m_nDisplayVideoMode] && FrontEndMenuManager.m_nDisplayVideoMode)
-		{
-			FrontEndMenuManager.m_nPrefsVideoMode = FrontEndMenuManager.m_nDisplayVideoMode;
-			GcurSelVM = FrontEndMenuManager.m_nDisplayVideoMode;
-		}
-		else
-		{
+        {
+                if (_psGetVideoModeList()[FrontEndMenuManager.m_nDisplayVideoMode] && FrontEndMenuManager.m_nDisplayVideoMode)
+                {
+                        FrontEndMenuManager.m_nPrefsVideoMode = FrontEndMenuManager.m_nDisplayVideoMode;
+                        GcurSelVM = FrontEndMenuManager.m_nDisplayVideoMode;
+                }
+                else
+                {
 #ifdef DEFAULT_NATIVE_RESOLUTION
-			// get the native video mode
-			HDC hDevice = GetDC(NULL);
-			int w = GetDeviceCaps(hDevice, HORZRES);
-			int h = GetDeviceCaps(hDevice, VERTRES);
-			int d = GetDeviceCaps(hDevice, BITSPIXEL);
+                        // get the native video mode
+                        HDC hDevice = GetDC(NULL);
+                        int w = GetDeviceCaps(hDevice, HORZRES);
+                        int h = GetDeviceCaps(hDevice, VERTRES);
+                        int d = GetDeviceCaps(hDevice, BITSPIXEL);
 #else
-			const int w = 640;
-			const int h = 480;
-			const int d = 16;
+                        const int w = 640;
+                        const int h = 480;
+                        const int d = 16;
 #endif
-			while ( !modeFound && GcurSelVM < RwEngineGetNumVideoModes() )
-			{
-				RwEngineGetVideoModeInfo(&vm, GcurSelVM);
-				if ( defaultFullscreenRes	&& vm.width	 != w
-											|| vm.height != h
-											|| vm.depth	 != d
-											|| !(vm.flags & rwVIDEOMODEEXCLUSIVE) )
-					++GcurSelVM;
-				else
-					modeFound = TRUE;
-			}
+                        while ( !modeFound && GcurSelVM < RwEngineGetNumVideoModes() )
+                        {
+                                RwEngineGetVideoModeInfo(&vm, GcurSelVM);
+                                if ( defaultFullscreenRes       && vm.width      != w
+                                                                                        || vm.height != h
+                                                                                        || vm.depth      != d
+                                                                                        || !(vm.flags & rwVIDEOMODEEXCLUSIVE) )
+                                        ++GcurSelVM;
+                                else
+                                        modeFound = TRUE;
+                        }
 
-			if ( !modeFound )
-			{
+                        if ( !modeFound )
+                        {
 #ifdef DEFAULT_NATIVE_RESOLUTION
-				GcurSelVM = 1;
+                                GcurSelVM = 1;
 #else
-				printf("WARNING: Cannot find 640x480 video mode, selecting device cancelled\n");
-				return FALSE;
+                                printf("WARNING: Cannot find 640x480 video mode, selecting device cancelled\n");
+                                return FALSE;
 #endif
-			}
-		}
-	}
+                        }
+                }
+        }
 #else
     if (!useDefault)
     {
@@ -660,14 +667,14 @@ psSelectDevice()
     */
 #ifndef IMPROVED_VIDEOMODE
     if (vm.flags & rwVIDEOMODEEXCLUSIVE)
-	{
-		RsGlobal.maximumWidth = vm.width;
-		RsGlobal.maximumHeight = vm.height;
-		RsGlobal.width = vm.width;
-		RsGlobal.height = vm.height;
+        {
+                RsGlobal.maximumWidth = vm.width;
+                RsGlobal.maximumHeight = vm.height;
+                RsGlobal.width = vm.width;
+                RsGlobal.height = vm.height;
 
-		PSGLOBAL(fullScreen) = TRUE;
-	}
+                PSGLOBAL(fullScreen) = TRUE;
+        }
 #else
     RsGlobal.maximumWidth = FrontEndMenuManager.m_nPrefsWidth;
     RsGlobal.maximumHeight = FrontEndMenuManager.m_nPrefsHeight;
@@ -689,16 +696,16 @@ bool IsThisJoystickBlacklisted(int i)
     return false;
 #else
     if (SDL_IsGameController(i))
-		return false;
+                return false;
 
-	const char* joyname = SDL_JoystickNameForIndex(i);
+        const char* joyname = SDL_JoystickNameForIndex(i);
 
-	if (gSelectedJoystickName[0] != '\0'
-			&& strncmp(joyname, gSelectedJoystickName, strlen(gSelectedJoystickName)) == 0) {
-		return false;
-	}
+        if (gSelectedJoystickName[0] != '\0'
+                        && strncmp(joyname, gSelectedJoystickName, strlen(gSelectedJoystickName)) == 0) {
+                return false;
+        }
 
-	return true;
+        return true;
 #endif
 }
 
@@ -758,11 +765,11 @@ TODO SDL2
 +int lastCursorMode = GLFW_CURSOR_HIDDEN;
 +long _InputInitialiseMouse(bool exclusive)
  {
--	glfwSetInputMode(PSGLOBAL(window), GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
-+	// Disabled = keep cursor centered and hide
-+	lastCursorMode = exclusive ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_HIDDEN;
-+	glfwSetInputMode(PSGLOBAL(window), GLFW_CURSOR, lastCursorMode);
- 	return 0;
+-       glfwSetInputMode(PSGLOBAL(window), GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
++       // Disabled = keep cursor centered and hide
++       lastCursorMode = exclusive ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_HIDDEN;
++       glfwSetInputMode(PSGLOBAL(window), GLFW_CURSOR, lastCursorMode);
+        return 0;
  }
 #endif
 
@@ -782,13 +789,13 @@ bool _InputMouseNeedsExclusive()
 {
 #if 0
     TODO SDL2
-	// That was the cause of infamous mouse bug on Win.
-	RwVideoMode vm;
-	RwEngineGetVideoModeInfo(&vm, GcurSelVM);
+        // That was the cause of infamous mouse bug on Win.
+        RwVideoMode vm;
+        RwEngineGetVideoModeInfo(&vm, GcurSelVM);
 
-	// If windowed, free the cursor on menu(where this func. is called and DISABLED-HIDDEN transition is done accordingly)
-	// If it's fullscreen, be sure that it didn't stuck on HIDDEN.
-	return !(vm.flags & rwVIDEOMODEEXCLUSIVE) || lastCursorMode == GLFW_CURSOR_HIDDEN;
+        // If windowed, free the cursor on menu(where this func. is called and DISABLED-HIDDEN transition is done accordingly)
+        // If it's fullscreen, be sure that it didn't stuck on HIDDEN.
+        return !(vm.flags & rwVIDEOMODEEXCLUSIVE) || lastCursorMode == GLFW_CURSOR_HIDDEN;
 #endif
     return false;
 }
@@ -963,27 +970,27 @@ void InitialiseLanguage()
     subUserLCID = subSystemLCID = !strncmp(systemLang, "en_AU",5) ? SUBLANG_ENGLISH_AUS : SUBLANG_OTHER;
     short subLayout = !strncmp(keyboardLang, "en_AU",5) ? SUBLANG_ENGLISH_AUS : SUBLANG_OTHER;
 
-    if (   primUserLCID	  == LANG_GERMAN
+    if (   primUserLCID   == LANG_GERMAN
            || primSystemLCID == LANG_GERMAN
-           || primLayout	  == LANG_GERMAN )
+           || primLayout          == LANG_GERMAN )
     {
         CGame::nastyGame = false;
         FrontEndMenuManager.m_PrefsAllowNastyGame = false;
         CGame::germanGame = true;
     }
 
-    if (   primUserLCID	  == LANG_FRENCH
+    if (   primUserLCID   == LANG_FRENCH
            || primSystemLCID == LANG_FRENCH
-           || primLayout	  == LANG_FRENCH )
+           || primLayout          == LANG_FRENCH )
     {
         CGame::nastyGame = false;
         FrontEndMenuManager.m_PrefsAllowNastyGame = false;
         CGame::frenchGame = true;
     }
 
-    if (   subUserLCID	 == SUBLANG_ENGLISH_AUS
+    if (   subUserLCID   == SUBLANG_ENGLISH_AUS
            || subSystemLCID == SUBLANG_ENGLISH_AUS
-           || subLayout	 == SUBLANG_ENGLISH_AUS )
+           || subLayout  == SUBLANG_ENGLISH_AUS )
         CGame::noProstitutes = true;
 
 #ifdef NASTY_GAME
@@ -1124,97 +1131,97 @@ bool lshiftStatus = false;
 bool rshiftStatus = false;
 
 static const std::unordered_map<int, int> keymap = {
-        {SDLK_SPACE,		' '},
-        {SDLK_QUOTE, 		'\''},
-        {SDLK_COMMA, 		','},
-        {SDLK_MINUS, 		'-'},
-        {SDLK_PERIOD,		'.'},
-        {SDLK_SLASH,		'/'},
-        {SDLK_0,			'0'},
-        {SDLK_1,			'1'},
-        {SDLK_2,			'2'},
-        {SDLK_3,			'3'},
-        {SDLK_4,			'4'},
-        {SDLK_5,			'5'},
-        {SDLK_6,			'6'},
-        {SDLK_7,			'7'},
-        {SDLK_8,			'8'},
-        {SDLK_9,			'9'},
-        {SDLK_SEMICOLON,	';'},
-        {SDLK_EQUALS,		'='},
-        {SDLK_LEFTBRACKET,	'['},
-        {SDLK_BACKSLASH,	'\\'},
-        {SDLK_RIGHTBRACKET,	']'},
-        {SDLK_BACKQUOTE,	'`'},
-        {SDLK_ESCAPE,		rsESC},
-        {SDLK_RETURN,		rsENTER},
-        {SDLK_TAB,			rsTAB},
-        {SDLK_BACKSPACE,	rsBACKSP},
-        {SDLK_INSERT,		rsINS},
-        {SDLK_DELETE,		rsDEL},
-        {SDLK_RIGHT,		rsRIGHT},
-        {SDLK_LEFT,			rsLEFT},
-        {SDLK_DOWN,			rsDOWN},
-        {SDLK_UP,			rsUP},
-        {SDLK_PAGEUP,		rsPGUP},
-        {SDLK_PAGEDOWN,		rsPGDN},
-        {SDLK_HOME,			rsHOME},
-        {SDLK_END,			rsEND},
-        {SDLK_CAPSLOCK,		rsCAPSLK},
-        {SDLK_SCROLLLOCK,	rsSCROLL},
-        //{SDLK_PRINTSCREEN,	rsNULL},
-        {SDLK_PAUSE,		rsPAUSE},
-        {SDLK_F1,			rsF1},
-        {SDLK_F2,			rsF2},
-        {SDLK_F3,			rsF3},
-        {SDLK_F4,			rsF4},
-        {SDLK_F5,			rsF5},
-        {SDLK_F6,			rsF6},
-        {SDLK_F7,			rsF7},
-        {SDLK_F8,			rsF8},
-        {SDLK_F9,			rsF9},
-        {SDLK_F10,			rsF10},
-        {SDLK_F11,			rsF11},
-        {SDLK_F12,			rsF12},
-        //{SDLK_F13,			rsNULL},
-        //{SDLK_F14,			rsNULL},
-        //{SDLK_F15,			rsNULL},
-        //{SDLK_F16,			rsNULL},
-        //{SDLK_F17,			rsNULL},
-        //{SDLK_F18,			rsNULL},
-        //{SDLK_F19,			rsNULL},
-        //{SDLK_F20,			rsNULL},
-        //{SDLK_F21,			rsNULL},
-        //{SDLK_F22,			rsNULL},
-        //{SDLK_F23,			rsNULL},
-        //{SDLK_F24,			rsNULL},
-        //{SDLK_F25,			rsNULL},
-        {SDLK_KP_0,			rsPADINS},
-        {SDLK_KP_1,			rsPADEND},
-        {SDLK_KP_2,			rsPADDOWN},
-        {SDLK_KP_3,			rsPADPGDN},
-        {SDLK_KP_4,			rsPADLEFT},
-        {SDLK_KP_5,			rsPAD5},
-        {SDLK_KP_6,			rsPADRIGHT},
-        {SDLK_KP_7,			rsPADHOME},
-        {SDLK_KP_8,			rsPADUP},
-        {SDLK_KP_9,			rsPADPGUP},
-        {SDLK_KP_DECIMAL,	rsPADDEL},
-        {SDLK_KP_DIVIDE,	rsDIVIDE},
-        {SDLK_KP_MULTIPLY,	rsTIMES},
-        {SDLK_KP_MINUS,		rsMINUS},
-        {SDLK_KP_PLUS,		rsPLUS},
-        {SDLK_KP_ENTER,		rsPADENTER},
-        //{SDLK_KP_EQUAL,		rsNULL},
-        {SDLK_LSHIFT,		rsLSHIFT},
-        {SDLK_LCTRL,		rsLCTRL},
-        {SDLK_LALT,			rsLALT},
-        {SDLK_LGUI,			rsLWIN},
-        {SDLK_RSHIFT,		rsRSHIFT},
-        {SDLK_RCTRL,		rsRCTRL},
-        {SDLK_RALT,			rsRALT},
-        {SDLK_RGUI,			rsRWIN},
-        //{SDLK_MENU,			rsNULL}
+        {SDLK_SPACE,            ' '},
+        {SDLK_QUOTE,            '\''},
+        {SDLK_COMMA,            ','},
+        {SDLK_MINUS,            '-'},
+        {SDLK_PERIOD,           '.'},
+        {SDLK_SLASH,            '/'},
+        {SDLK_0,                        '0'},
+        {SDLK_1,                        '1'},
+        {SDLK_2,                        '2'},
+        {SDLK_3,                        '3'},
+        {SDLK_4,                        '4'},
+        {SDLK_5,                        '5'},
+        {SDLK_6,                        '6'},
+        {SDLK_7,                        '7'},
+        {SDLK_8,                        '8'},
+        {SDLK_9,                        '9'},
+        {SDLK_SEMICOLON,        ';'},
+        {SDLK_EQUALS,           '='},
+        {SDLK_LEFTBRACKET,      '['},
+        {SDLK_BACKSLASH,        '\\'},
+        {SDLK_RIGHTBRACKET,     ']'},
+        {SDLK_BACKQUOTE,        '`'},
+        {SDLK_ESCAPE,           rsESC},
+        {SDLK_RETURN,           rsENTER},
+        {SDLK_TAB,                      rsTAB},
+        {SDLK_BACKSPACE,        rsBACKSP},
+        {SDLK_INSERT,           rsINS},
+        {SDLK_DELETE,           rsDEL},
+        {SDLK_RIGHT,            rsRIGHT},
+        {SDLK_LEFT,                     rsLEFT},
+        {SDLK_DOWN,                     rsDOWN},
+        {SDLK_UP,                       rsUP},
+        {SDLK_PAGEUP,           rsPGUP},
+        {SDLK_PAGEDOWN,         rsPGDN},
+        {SDLK_HOME,                     rsHOME},
+        {SDLK_END,                      rsEND},
+        {SDLK_CAPSLOCK,         rsCAPSLK},
+        {SDLK_SCROLLLOCK,       rsSCROLL},
+        //{SDLK_PRINTSCREEN,    rsNULL},
+        {SDLK_PAUSE,            rsPAUSE},
+        {SDLK_F1,                       rsF1},
+        {SDLK_F2,                       rsF2},
+        {SDLK_F3,                       rsF3},
+        {SDLK_F4,                       rsF4},
+        {SDLK_F5,                       rsF5},
+        {SDLK_F6,                       rsF6},
+        {SDLK_F7,                       rsF7},
+        {SDLK_F8,                       rsF8},
+        {SDLK_F9,                       rsF9},
+        {SDLK_F10,                      rsF10},
+        {SDLK_F11,                      rsF11},
+        {SDLK_F12,                      rsF12},
+        //{SDLK_F13,                    rsNULL},
+        //{SDLK_F14,                    rsNULL},
+        //{SDLK_F15,                    rsNULL},
+        //{SDLK_F16,                    rsNULL},
+        //{SDLK_F17,                    rsNULL},
+        //{SDLK_F18,                    rsNULL},
+        //{SDLK_F19,                    rsNULL},
+        //{SDLK_F20,                    rsNULL},
+        //{SDLK_F21,                    rsNULL},
+        //{SDLK_F22,                    rsNULL},
+        //{SDLK_F23,                    rsNULL},
+        //{SDLK_F24,                    rsNULL},
+        //{SDLK_F25,                    rsNULL},
+        {SDLK_KP_0,                     rsPADINS},
+        {SDLK_KP_1,                     rsPADEND},
+        {SDLK_KP_2,                     rsPADDOWN},
+        {SDLK_KP_3,                     rsPADPGDN},
+        {SDLK_KP_4,                     rsPADLEFT},
+        {SDLK_KP_5,                     rsPAD5},
+        {SDLK_KP_6,                     rsPADRIGHT},
+        {SDLK_KP_7,                     rsPADHOME},
+        {SDLK_KP_8,                     rsPADUP},
+        {SDLK_KP_9,                     rsPADPGUP},
+        {SDLK_KP_DECIMAL,       rsPADDEL},
+        {SDLK_KP_DIVIDE,        rsDIVIDE},
+        {SDLK_KP_MULTIPLY,      rsTIMES},
+        {SDLK_KP_MINUS,         rsMINUS},
+        {SDLK_KP_PLUS,          rsPLUS},
+        {SDLK_KP_ENTER,         rsPADENTER},
+        //{SDLK_KP_EQUAL,               rsNULL},
+        {SDLK_LSHIFT,           rsLSHIFT},
+        {SDLK_LCTRL,            rsLCTRL},
+        {SDLK_LALT,                     rsLALT},
+        {SDLK_LGUI,                     rsLWIN},
+        {SDLK_RSHIFT,           rsRSHIFT},
+        {SDLK_RCTRL,            rsRCTRL},
+        {SDLK_RALT,                     rsRALT},
+        {SDLK_RGUI,                     rsRWIN},
+        //{SDLK_MENU,                   rsNULL}
 };
 
 void
@@ -1248,8 +1255,8 @@ keypressCB(int key, int action, int mods)
         return;
 
     switch (action) {
-        case SDL_KEYDOWN:	RsKeyboardEventHandler(rsKEYDOWN, &ks); break;
-        case SDL_KEYUP:		RsKeyboardEventHandler(rsKEYUP, &ks); break;
+        case SDL_KEYDOWN:       RsKeyboardEventHandler(rsKEYDOWN, &ks); break;
+        case SDL_KEYUP:         RsKeyboardEventHandler(rsKEYUP, &ks); break;
     }
 }
 
@@ -1292,7 +1299,7 @@ void inputEventHandler() {
 
     if (SDL_PollEvent(&event)) {
         switch (event.type) {
-            case SDL_KEYDOWN:	/* fall-through */
+            case SDL_KEYDOWN:   /* fall-through */
             case SDL_KEYUP:
                 keypressCB(event.key.keysym.sym, event.type, 0);
                 break;
@@ -1301,7 +1308,7 @@ void inputEventHandler() {
             case SDL_MOUSEWHEEL: scrollCB(event.wheel.x, event.wheel.y); break;
 
             // note that SDL_CONTROLLERDEVICEADDED/REMOVED exists, but it did not work for me
-            case SDL_JOYDEVICEADDED:	/* fall-through */
+            case SDL_JOYDEVICEADDED:    /* fall-through */
             case SDL_JOYDEVICEREMOVED:
                 joysChangeCB(event.jdevice.which, event.type);
                 break;
@@ -1431,7 +1438,7 @@ main(int argc, char *argv[])
 
     ControlsManager.InitDefaultControlConfigMouse(MousePointerStateHelper.GetMouseSetUp());
 
-//	glfwSetWindowPos(PSGLOBAL(window), 0, 0);
+//      glfwSetWindowPos(PSGLOBAL(window), 0, 0);
 
     /*
      * Parse command line parameters (except program name) one at
@@ -1503,18 +1510,18 @@ main(int argc, char *argv[])
 
 #ifdef PS2_MENU
     int32 r = TheMemoryCard.CheckCardStateAtGameStartUp(CARD_ONE);
-	if (   r == CMemoryCard::ERR_DIRNOENTRY  || r == CMemoryCard::ERR_NOFORMAT
-		&& r != CMemoryCard::ERR_OPENNOENTRY && r != CMemoryCard::ERR_NONE )
-	{
-		LoadingScreen(nil, nil, "loadsc0");
+        if (   r == CMemoryCard::ERR_DIRNOENTRY  || r == CMemoryCard::ERR_NOFORMAT
+                && r != CMemoryCard::ERR_OPENNOENTRY && r != CMemoryCard::ERR_NONE )
+        {
+                LoadingScreen(nil, nil, "loadsc0");
 
-		TheText.Unload();
-		TheText.Load();
+                TheText.Unload();
+                TheText.Load();
 
-		CFont::Initialise();
+                CFont::Initialise();
 
-		FrontEndMenuManager.DrawMemoryCardStartUpMenus();
-	}
+                FrontEndMenuManager.DrawMemoryCardStartUpMenus();
+        }
 #endif
 
     while ( TRUE )
@@ -1547,13 +1554,13 @@ main(int argc, char *argv[])
 
 #ifdef PS2_MENU
         if (TheMemoryCard.m_bWantToLoad)
-			LoadSplash(GetLevelSplashScreen(CGame::currLevel));
+                        LoadSplash(GetLevelSplashScreen(CGame::currLevel));
 
-		TheMemoryCard.m_bWantToLoad = false;
+                TheMemoryCard.m_bWantToLoad = false;
 
-		CTimer::Update();
+                CTimer::Update();
 
-		while( !RsGlobal.quit && !(FrontEndMenuManager.m_bWantToRestart || TheMemoryCard.b_FoundRecentSavedGameWantToLoad) && !SDL_QuitRequested())
+                while( !RsGlobal.quit && !(FrontEndMenuManager.m_bWantToRestart || TheMemoryCard.b_FoundRecentSavedGameWantToLoad) && !SDL_QuitRequested())
 #else
         while( !RsGlobal.quit && !FrontEndMenuManager.m_bWantToRestart && !SDL_QuitRequested())
 #endif
@@ -1592,20 +1599,20 @@ main(int argc, char *argv[])
 
                     case GS_LOGO_MPEG:
                     {
-//					    CPad::UpdatePads();
+//                                          CPad::UpdatePads();
 
-//					    if (startupDeactivate || ControlsManager.GetJoyButtonJustDown() != 0)
+//                                          if (startupDeactivate || ControlsManager.GetJoyButtonJustDown() != 0)
                         ++gGameState;
-//					    else if (CPad::GetPad(0)->GetLeftMouseJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetEnterJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetCharJustDown(' '))
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetAltJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetTabJustDown())
-//						    ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetLeftMouseJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetEnterJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetCharJustDown(' '))
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetAltJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetTabJustDown())
+//                                                  ++gGameState;
 
                         break;
                     }
@@ -1613,14 +1620,14 @@ main(int argc, char *argv[])
                     case GS_INIT_INTRO_MPEG:
                     {
 //#ifndef NO_MOVIES
-//					    CloseClip();
-//					    CoUninitialize();
+//                                          CloseClip();
+//                                          CoUninitialize();
 //#endif
 //
-//					    if (CMenuManager::OS_Language == LANG_FRENCH || CMenuManager::OS_Language == LANG_GERMAN)
-//						    PlayMovieInWindow(cmdShow, "movies\\GTAtitlesGER.mpg");
-//					    else
-//						    PlayMovieInWindow(cmdShow, "movies\\GTAtitles.mpg");
+//                                          if (CMenuManager::OS_Language == LANG_FRENCH || CMenuManager::OS_Language == LANG_GERMAN)
+//                                                  PlayMovieInWindow(cmdShow, "movies\\GTAtitlesGER.mpg");
+//                                          else
+//                                                  PlayMovieInWindow(cmdShow, "movies\\GTAtitles.mpg");
 
                         gGameState = GS_INTRO_MPEG;
                         TRACE("gGameState = GS_INTRO_MPEG;");
@@ -1629,20 +1636,20 @@ main(int argc, char *argv[])
 
                     case GS_INTRO_MPEG:
                     {
-//					    CPad::UpdatePads();
+//                                          CPad::UpdatePads();
 //
-//					    if (startupDeactivate || ControlsManager.GetJoyButtonJustDown() != 0)
+//                                          if (startupDeactivate || ControlsManager.GetJoyButtonJustDown() != 0)
                         ++gGameState;
-//					    else if (CPad::GetPad(0)->GetLeftMouseJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetEnterJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetCharJustDown(' '))
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetAltJustDown())
-//						    ++gGameState;
-//					    else if (CPad::GetPad(0)->GetTabJustDown())
-//						    ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetLeftMouseJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetEnterJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetCharJustDown(' '))
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetAltJustDown())
+//                                                  ++gGameState;
+//                                          else if (CPad::GetPad(0)->GetTabJustDown())
+//                                                  ++gGameState;
 
                         break;
                     }
@@ -1653,12 +1660,12 @@ main(int argc, char *argv[])
 
 #ifdef PS2_MENU
                         extern char version_name[64];
-						if ( CGame::frenchGame || CGame::germanGame )
-							LoadingScreen(NULL, version_name, "loadsc24");
-						else
-							LoadingScreen(NULL, version_name, "loadsc0");
+                                                if ( CGame::frenchGame || CGame::germanGame )
+                                                        LoadingScreen(NULL, version_name, "loadsc24");
+                                                else
+                                                        LoadingScreen(NULL, version_name, "loadsc0");
 
-						printf("Into TheGame!!!\n");
+                                                printf("Into TheGame!!!\n");
 #else
                         LoadingScreen(nil, nil, "loadsc0");
 #endif
@@ -1750,25 +1757,25 @@ main(int argc, char *argv[])
 #ifdef PS2_MENU
                         CGame::Initialise("DATA\\GTA3.DAT");
 
-						//LoadingScreen("Starting Game", NULL, GetRandomSplashScreen());
+                                                //LoadingScreen("Starting Game", NULL, GetRandomSplashScreen());
 
-						if (   TheMemoryCard.CheckCardInserted(CARD_ONE) == CMemoryCard::NO_ERR_SUCCESS
-							&& TheMemoryCard.ChangeDirectory(CARD_ONE, TheMemoryCard.Cards[CARD_ONE].dir)
-							&& TheMemoryCard.FindMostRecentFileName(CARD_ONE, TheMemoryCard.MostRecentFile) == true
-							&& TheMemoryCard.CheckDataNotCorrupt(TheMemoryCard.MostRecentFile))
-						{
-							strcpy(TheMemoryCard.LoadFileName, TheMemoryCard.MostRecentFile);
-							TheMemoryCard.b_FoundRecentSavedGameWantToLoad = true;
+                                                if (   TheMemoryCard.CheckCardInserted(CARD_ONE) == CMemoryCard::NO_ERR_SUCCESS
+                                                        && TheMemoryCard.ChangeDirectory(CARD_ONE, TheMemoryCard.Cards[CARD_ONE].dir)
+                                                        && TheMemoryCard.FindMostRecentFileName(CARD_ONE, TheMemoryCard.MostRecentFile) == true
+                                                        && TheMemoryCard.CheckDataNotCorrupt(TheMemoryCard.MostRecentFile))
+                                                {
+                                                        strcpy(TheMemoryCard.LoadFileName, TheMemoryCard.MostRecentFile);
+                                                        TheMemoryCard.b_FoundRecentSavedGameWantToLoad = true;
 
-							if (CMenuManager::m_PrefsLanguage != TheMemoryCard.GetLanguageToLoad())
-							{
-								CMenuManager::m_PrefsLanguage = TheMemoryCard.GetLanguageToLoad();
-								TheText.Unload();
-								TheText.Load();
-							}
+                                                        if (CMenuManager::m_PrefsLanguage != TheMemoryCard.GetLanguageToLoad())
+                                                        {
+                                                                CMenuManager::m_PrefsLanguage = TheMemoryCard.GetLanguageToLoad();
+                                                                TheText.Unload();
+                                                                TheText.Load();
+                                                        }
 
-							CGame::currLevel = (eLevelName)TheMemoryCard.GetLevelToLoad();
-						}
+                                                        CGame::currLevel = (eLevelName)TheMemoryCard.GetLevelToLoad();
+                                                }
 #else
                         InitialiseGame();
 
@@ -1812,7 +1819,7 @@ main(int argc, char *argv[])
         FrontEndMenuManager.UnloadTextures();
 #ifdef PS2_MENU
         if ( !(FrontEndMenuManager.m_bWantToRestart || TheMemoryCard.b_FoundRecentSavedGameWantToLoad))
-			break;
+                        break;
 #else
         if ( !FrontEndMenuManager.m_bWantToRestart )
             break;
@@ -1831,24 +1838,24 @@ main(int argc, char *argv[])
 
 #ifdef PS2_MENU
         if (FrontEndMenuManager.m_bWantToRestart || TheMemoryCard.b_FoundRecentSavedGameWantToLoad)
-		{
-			if (TheMemoryCard.b_FoundRecentSavedGameWantToLoad)
-			{
-				FrontEndMenuManager.m_bWantToRestart = true;
-				TheMemoryCard.m_bWantToLoad = true;
-			}
+                {
+                        if (TheMemoryCard.b_FoundRecentSavedGameWantToLoad)
+                        {
+                                FrontEndMenuManager.m_bWantToRestart = true;
+                                TheMemoryCard.m_bWantToLoad = true;
+                        }
 
-			CGame::InitialiseWhenRestarting();
-			DMAudio.ChangeMusicMode(MUSICMODE_GAME);
-			FrontEndMenuManager.m_bWantToRestart = false;
+                        CGame::InitialiseWhenRestarting();
+                        DMAudio.ChangeMusicMode(MUSICMODE_GAME);
+                        FrontEndMenuManager.m_bWantToRestart = false;
 
-			continue;
-		}
+                        continue;
+                }
 
-		CGame::ShutDown();
-		CTimer::Stop();
+                CGame::ShutDown();
+                CTimer::Stop();
 
-		break;
+                break;
 #else
         if ( FrontEndMenuManager.m_bWantToLoad )
         {
@@ -1932,16 +1939,54 @@ Java_com_revc_game_TouchControlsView_nativeIsControllerConnected(JNIEnv *env, jo
     return gamepad1 != nullptr;
 }
 
-// Feeds the on-screen touch controls (TouchControls.cpp/TouchControlsView.java)
-// into the same CControllerState/PCTempJoyState a physical SDL_GameController
-// would, so every context that already handles gamepad input (driving, on
-// foot, menus, ...) picks it up for free -- no separate action mapping needed.
+// Feeds the on-screen touch controls (the Rust revc-touch crate, drawn by
+// TouchControlsView.kt) into the same CControllerState/PCTempJoyState a
+// physical SDL_GameController would, so every context that already handles
+// gamepad input (driving, on foot, menus, ...) picks it up for free -- no
+// separate action mapping needed.
+//
+// The whole body needs the Rust crate linked (REVC_RUST_TOUCH); without it
+// there are no touch controls at all (the JNI shims don't exist and the
+// Kotlin view hides itself), so the function is a no-op.
 //
 // Button semantics/indices below match CControllerConfigManager::MapIdToButtonId()'s
 // LIBRW_SDL2 branch exactly (ControllerConfig.cpp) -- that table, not this one, is
 // the actual source of truth for what each SDL_CONTROLLER_BUTTON_* ends up doing.
 void CaptureTouchPad(RwInt32 padID)
 {
+#if defined REVC_RUST_TOUCH
+    // One snapshot per frame of the state the Rust side maintains; also
+    // the single point where the engine's context (menu / cutscene /
+    // in-vehicle) reaches Rust, which is what switches the layout there.
+    RevcTouchPadState g_TouchPad;
+    revc_touch_read_pad(&g_TouchPad);
+
+    // 0 = frontend/menu, 1 = on foot, 2 = in a vehicle, 3 = cutscene
+    // playing -- the same computation the old nativeGetGameContext() JNI
+    // did, now pushed every frame instead of polled from Java.
+    int32_t ctx = 1;
+    if (FrontEndMenuManager.GetIsMenuActive())
+        ctx = 0;
+    else if (CCutsceneMgr::IsRunning())
+        ctx = 3;
+    else {
+        CPlayerPed *player = FindPlayerPed();
+        if (player != nullptr && player->InVehicle())
+            ctx = 2;
+    }
+    revc_touch_set_context(ctx);
+
+    // The skip is a one-shot request flag Rust raises on the SKIP button
+    // and this read consumes, so it can never be missed by landing on the
+    // wrong frame (the reason the old direct nativeSkipCutscene() JNI
+    // call existed instead of synthesizing a Cross press through CPad's
+    // edge detection). The finale check is deliberately preserved from
+    // that old path: the ending is not skippable.
+    if (g_TouchPad.skipCutscene) {
+        if (CCutsceneMgr::IsRunning() && !CGeneral::faststricmp(CCutsceneMgr::GetCutsceneName(), "finale"))
+            CCutsceneMgr::FinishCutscene();
+    }
+
     if (ControlsManager.m_bFirstCapture == false) {
         memcpy(&ControlsManager.m_OldState, &ControlsManager.m_NewState, sizeof(ControlsManager.m_NewState));
     } else {
@@ -1954,36 +1999,36 @@ void CaptureTouchPad(RwInt32 padID)
     ControlsManager.m_NewState.isGamepad = true;
 
     memset(ControlsManager.m_NewState.mappedButtons, 0, sizeof(ControlsManager.m_NewState.mappedButtons));
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_B]           = g_TouchState.circle;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_A]           = g_TouchState.cross;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_X]           = g_TouchState.square;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_Y]           = g_TouchState.triangle;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_LEFTSHOULDER]  = g_TouchState.leftShoulder1;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_RIGHTSHOULDER] = g_TouchState.rightShoulder1;
-    ControlsManager.m_NewState.mappedButtons[15]                                = g_TouchState.leftShoulder2;  // L2
-    ControlsManager.m_NewState.mappedButtons[16]                                = g_TouchState.rightShoulder2; // R2
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_BACK]        = g_TouchState.select;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_START]       = g_TouchState.start;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_LEFTSTICK]   = g_TouchState.leftStickClick;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_RIGHTSTICK]  = g_TouchState.rightStickClick;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_UP]     = g_TouchState.dpadUp;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]   = g_TouchState.dpadDown;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]   = g_TouchState.dpadLeft;
-    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]  = g_TouchState.dpadRight;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_B]           = g_TouchPad.circle;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_A]           = g_TouchPad.cross;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_X]           = g_TouchPad.square;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_Y]           = g_TouchPad.triangle;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_LEFTSHOULDER]  = g_TouchPad.leftShoulder1;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_RIGHTSHOULDER] = g_TouchPad.rightShoulder1;
+    ControlsManager.m_NewState.mappedButtons[15]                                = g_TouchPad.leftShoulder2;  // L2
+    ControlsManager.m_NewState.mappedButtons[16]                                = g_TouchPad.rightShoulder2; // R2
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_BACK]        = g_TouchPad.select;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_START]       = g_TouchPad.start;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_LEFTSTICK]   = g_TouchPad.leftStickClick;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_RIGHTSTICK]  = g_TouchPad.rightStickClick;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_UP]     = g_TouchPad.dpadUp;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]   = g_TouchPad.dpadDown;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]   = g_TouchPad.dpadLeft;
+    ControlsManager.m_NewState.mappedButtons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]  = g_TouchPad.dpadRight;
 
     CPad *pad = CPad::GetPad(padID);
 
-    if (Abs(g_TouchState.leftX) > ControlsManager.m_lStickDeadzone)
-        pad->PCTempJoyState.LeftStickX = (int32)(g_TouchState.leftX * 128.0f * ControlsManager.m_lStickSensX);
+    if (Abs(g_TouchPad.leftX) > ControlsManager.m_lStickDeadzone)
+        pad->PCTempJoyState.LeftStickX = (int32)(g_TouchPad.leftX * 128.0f * ControlsManager.m_lStickSensX);
 
-    if (Abs(g_TouchState.leftY) > ControlsManager.m_lStickDeadzone)
-        pad->PCTempJoyState.LeftStickY = (int32)(g_TouchState.leftY * 128.0f * ControlsManager.m_lStickSensY);
+    if (Abs(g_TouchPad.leftY) > ControlsManager.m_lStickDeadzone)
+        pad->PCTempJoyState.LeftStickY = (int32)(g_TouchPad.leftY * 128.0f * ControlsManager.m_lStickSensY);
 
-    if (Abs(g_TouchState.rightX) > ControlsManager.m_rStickDeadzone)
-        pad->PCTempJoyState.RightStickX = (int32)(g_TouchState.rightX * 128.0f * ControlsManager.m_rStickSensX);
+    if (Abs(g_TouchPad.rightX) > ControlsManager.m_rStickDeadzone)
+        pad->PCTempJoyState.RightStickX = (int32)(g_TouchPad.rightX * 128.0f * ControlsManager.m_rStickSensX);
 
-    if (Abs(g_TouchState.rightY) > ControlsManager.m_rStickDeadzone)
-        pad->PCTempJoyState.RightStickY = (int32)(g_TouchState.rightY * 128.0f * ControlsManager.m_rStickSensY);
+    if (Abs(g_TouchPad.rightY) > ControlsManager.m_rStickDeadzone)
+        pad->PCTempJoyState.RightStickY = (int32)(g_TouchPad.rightY * 128.0f * ControlsManager.m_rStickSensY);
 
     // Frontend menus support real mouse hover/click (see cursorCB() above for
     // the desktop equivalent this mirrors); let a tap on a menu item work
@@ -1992,9 +2037,9 @@ void CaptureTouchPad(RwInt32 padID)
     // since touches don't reach SDL's own mouse emulation here -- real mouse
     // state, so it's safe to override them again right here.
     if (FrontEndMenuManager.m_bMenuActive) {
-        FrontEndMenuManager.m_nMouseTempPosX = (int32)g_TouchState.menuMouseX;
-        FrontEndMenuManager.m_nMouseTempPosY = (int32)g_TouchState.menuMouseY;
-        CPad::NewMouseControllerState.LMB = g_TouchState.menuMouseDown;
+        FrontEndMenuManager.m_nMouseTempPosX = (int32)g_TouchPad.menuMouseX;
+        FrontEndMenuManager.m_nMouseTempPosY = (int32)g_TouchPad.menuMouseY;
+        CPad::NewMouseControllerState.LMB = g_TouchPad.menuMouseDown;
     }
 
     // This is the step the very first version of this function was missing:
@@ -2009,6 +2054,7 @@ void CaptureTouchPad(RwInt32 padID)
         bs.padID = 1;
     RsPadEventHandler(rsPADBUTTONUP,   (void *)&bs);
     RsPadEventHandler(rsPADBUTTONDOWN, (void *)&bs);
+#endif // REVC_RUST_TOUCH
 }
 #endif
 
@@ -2045,8 +2091,8 @@ void CapturePad(RwInt32 padID)
         memcpy(&ControlsManager.m_OldState, &ControlsManager.m_NewState, sizeof(ControlsManager.m_NewState));
     } else {
         // In case connected gamepad doesn't have L-R trigger axes.
-        ControlsManager.m_NewState.mappedButtons[15] = 0;	// left trigger
-        ControlsManager.m_NewState.mappedButtons[16] = 0;	// right trigger
+        ControlsManager.m_NewState.mappedButtons[15] = 0;       // left trigger
+        ControlsManager.m_NewState.mappedButtons[16] = 0;       // right trigger
     }
 
     // Update buttons state
@@ -2109,10 +2155,10 @@ void CapturePad(RwInt32 padID)
         CPad *pad = CPad::GetPad(bs.padID);
 
         if (Abs(leftStickPos.x)  > ControlsManager.m_lStickDeadzone)
-            pad->PCTempJoyState.LeftStickX	= (int32)(leftStickPos.x  * 128.0f * ControlsManager.m_lStickSensX);
+            pad->PCTempJoyState.LeftStickX      = (int32)(leftStickPos.x  * 128.0f * ControlsManager.m_lStickSensX);
 
         if (Abs(leftStickPos.y)  > ControlsManager.m_lStickDeadzone)
-            pad->PCTempJoyState.LeftStickY	= (int32)(leftStickPos.y  * 128.0f * ControlsManager.m_lStickSensY);
+            pad->PCTempJoyState.LeftStickY      = (int32)(leftStickPos.y  * 128.0f * ControlsManager.m_lStickSensY);
 
         if (Abs(rightStickPos.x) > ControlsManager.m_rStickDeadzone)
             pad->PCTempJoyState.RightStickX = (int32)(rightStickPos.x * 128.0f * ControlsManager.m_rStickSensX);
@@ -2139,7 +2185,7 @@ void joysChangeCB(int jid, int event)
             SDL_Joystick* joy = SDL_GameControllerGetJoystick(gamepad1);
             int count = SDL_JoystickNumButtons(joy);
             ControlsManager.InitDefaultControlConfigJoyPad(count);
-            PSGLOBAL(joy1id) = SDL_JoystickInstanceID(joy);	// needed to get right ID for remove event
+            PSGLOBAL(joy1id) = SDL_JoystickInstanceID(joy);     // needed to get right ID for remove event
             // Do not close the controller handle, it is done in the device remove handler (below)
 #endif
         } else if (PSGLOBAL(joy2id) == -1) {
@@ -2147,7 +2193,7 @@ void joysChangeCB(int jid, int event)
             gamepad2 = SDL_GameControllerOpen(jid);
             assert(gamepad2 != nullptr);
             SDL_Joystick* joy = SDL_GameControllerGetJoystick(gamepad2);
-            PSGLOBAL(joy2id) = SDL_JoystickInstanceID(joy);	// needed to get right ID for remove event
+            PSGLOBAL(joy2id) = SDL_JoystickInstanceID(joy);     // needed to get right ID for remove event
         }
 
     } else if (event == SDL_JOYDEVICEREMOVED) {

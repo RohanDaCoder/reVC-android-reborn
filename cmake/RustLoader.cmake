@@ -92,16 +92,18 @@ function(revc_link_rust_loader ENGINE_TARGET)
 
         set(REVC_CARGO_TARGET_DIR "${REVC_RUST_REPO_ROOT}/rust/target")
         set(REVC_RUST_LIB "${REVC_CARGO_TARGET_DIR}/${RUST_TRIPLE}/release/librevc_loader.a")
-        # Small engine helpers (CDate/CCurves/CRouteNode): same cargo
-        # invocation builds every workspace member.
+        # Small engine helpers (CDate/CCurves/CRouteNode) and the touch
+        # overlay (revc-touch): the same cargo invocation builds every
+        # workspace member.
         set(REVC_RUST_UTIL_LIB "${REVC_CARGO_TARGET_DIR}/${RUST_TRIPLE}/release/librevc_util.a")
+        set(REVC_RUST_TOUCH_LIB "${REVC_CARGO_TARGET_DIR}/${RUST_TRIPLE}/release/librevc_touch.a")
 
         # A custom target instead of a configure-time execute_process so an
         # incremental build picks up Rust source changes (cargo no-ops when
         # fresh).
         add_custom_command(
                 OUTPUT "${REVC_RUST_LIB}"
-                BYPRODUCTS "${REVC_RUST_UTIL_LIB}"
+                BYPRODUCTS "${REVC_RUST_UTIL_LIB}" "${REVC_RUST_TOUCH_LIB}"
                 COMMAND ${CMAKE_COMMAND} -E env
                         "CARGO_TARGET_${RUST_TRIPLE_UPPER}_LINKER=${REVC_RUST_CLANG}"
                         "CARGO_TARGET_${RUST_TRIPLE_UPPER}_AR=${REVC_RUST_AR}"
@@ -121,6 +123,13 @@ function(revc_link_rust_loader ENGINE_TARGET)
                 set_target_properties(revc_rust_util PROPERTIES IMPORTED_LOCATION "${REVC_RUST_UTIL_LIB}")
                 target_link_libraries(${ENGINE_TARGET} PRIVATE revc_rust_util)
                 target_compile_definitions(${ENGINE_TARGET} PRIVATE REVC_RUST_UTIL)
+        endif()
+
+        if(EXISTS "${REVC_RUST_REPO_ROOT}/rust/crates/revc-touch/Cargo.toml")
+                add_library(revc_rust_touch STATIC IMPORTED GLOBAL)
+                set_target_properties(revc_rust_touch PROPERTIES IMPORTED_LOCATION "${REVC_RUST_TOUCH_LIB}")
+                target_link_libraries(${ENGINE_TARGET} PRIVATE revc_rust_touch)
+                target_compile_definitions(${ENGINE_TARGET} PRIVATE REVC_RUST_TOUCH)
         endif()
 
         target_link_libraries(${ENGINE_TARGET} PRIVATE revc_rust)

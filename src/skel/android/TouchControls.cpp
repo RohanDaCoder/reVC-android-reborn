@@ -1,123 +1,104 @@
 //
-// JNI bridge for the on-screen virtual gamepad (TouchControlsView.java).
-// Just stores whatever the UI thread last reported; CaptureTouchPad() in
-// skel/sdl2/sdl2.cpp reads it once per frame on the game thread.
+// JNI bridge for the on-screen virtual gamepad: thin shims over the Rust
+// revc-touch crate (rust/crates/revc-touch), per the Rust-first rule in
+// AGENTS.md. All layout, gesture, camera-look and HUD-editor logic lives
+// in Rust; this file only carries pointer events and the per-frame
+// drawable list across the JNI boundary. The engine half of the same ABI
+// is CaptureTouchPad() in skel/sdl2/sdl2.cpp, which pushes the game
+// context and reads the pad state once per frame.
+//
+// Compiled only when the Rust crate is linked (REVC_RUST_TOUCH, set by
+// cmake/RustLoader.cmake when cargo is available). Without it the JNI
+// symbols don't exist and TouchControlsView hides itself on the first
+// UnsatisfiedLinkError - the game runs, just without touch controls.
 //
 
-#if defined ANDROID
+#if defined ANDROID && defined REVC_RUST_TOUCH
 
 #include <jni.h>
 #include "AndroidMain.h"
-#include "TouchControls.h"
-#include "Frontend.h"
-#include "PlayerPed.h"
-#include "PlayerInfo.h"
-#include "CutsceneMgr.h"
-#include "General.h"
+#include "rust/include/revc_touch.h"
 
-TouchPadState g_TouchState = {};
-
-// Keep in sync with TouchControlsView.BTN_* constants.
-enum {
-	BTN_CIRCLE = 0,
-	BTN_CROSS,
-	BTN_SQUARE,
-	BTN_TRIANGLE,
-	BTN_L1,
-	BTN_R1,
-	BTN_L2,
-	BTN_R2,
-	BTN_SELECT,
-	BTN_START,
-	BTN_L3,
-	BTN_R3,
-	BTN_DPAD_UP,
-	BTN_DPAD_DOWN,
-	BTN_DPAD_LEFT,
-	BTN_DPAD_RIGHT,
-};
-
-JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeSetStick(JNIEnv *env, jobject obj, jint stick, jfloat x, jfloat y)
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_revc_game_TouchControlsView_nativeTouchInit(JNIEnv *env, jobject obj, jstring configPath, jboolean longNight)
 {
-	if (stick == 0) {
-		g_TouchState.leftX = x;
-		g_TouchState.leftY = y;
-	} else {
-		g_TouchState.rightX = x;
-		g_TouchState.rightY = y;
-	}
+	const char *path = env->GetStringUTFChars(configPath, NULL);
+	revc_touch_init(path, longNight != JNI_FALSE);
+	env->ReleaseStringUTFChars(configPath, path);
+	return JNI_TRUE;
 }
 
-JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeSetMenuMouse(JNIEnv *env, jobject obj, jfloat x, jfloat y, jboolean down)
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeSetScreen(JNIEnv *env, jobject obj, jfloat width, jfloat height, jfloat safeLeft, jfloat safeTop, jfloat safeRight, jfloat safeBottom)
 {
-	g_TouchState.menuMouseX = x;
-	g_TouchState.menuMouseY = y;
-	g_TouchState.menuMouseDown = down;
+	revc_touch_set_screen(width, height, safeLeft, safeTop, safeRight, safeBottom);
 }
 
-JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeSetButton(JNIEnv *env, jobject obj, jint button, jboolean pressed)
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeSetSuppressed(JNIEnv *env, jobject obj, jboolean suppressed)
 {
-	switch (button) {
-		case BTN_CIRCLE:      g_TouchState.circle = pressed; break;
-		case BTN_CROSS:       g_TouchState.cross = pressed; break;
-		case BTN_SQUARE:      g_TouchState.square = pressed; break;
-		case BTN_TRIANGLE:    g_TouchState.triangle = pressed; break;
-		case BTN_L1:          g_TouchState.leftShoulder1 = pressed; break;
-		case BTN_R1:          g_TouchState.rightShoulder1 = pressed; break;
-		case BTN_L2:          g_TouchState.leftShoulder2 = pressed; break;
-		case BTN_R2:          g_TouchState.rightShoulder2 = pressed; break;
-		case BTN_SELECT:      g_TouchState.select = pressed; break;
-		case BTN_START:       g_TouchState.start = pressed; break;
-		case BTN_L3:          g_TouchState.leftStickClick = pressed; break;
-		case BTN_R3:          g_TouchState.rightStickClick = pressed; break;
-		case BTN_DPAD_UP:     g_TouchState.dpadUp = pressed; break;
-		case BTN_DPAD_DOWN:   g_TouchState.dpadDown = pressed; break;
-		case BTN_DPAD_LEFT:   g_TouchState.dpadLeft = pressed; break;
-		case BTN_DPAD_RIGHT:  g_TouchState.dpadRight = pressed; break;
-		default: break;
-	}
+	revc_touch_set_suppressed(suppressed != JNI_FALSE);
 }
 
-// The SALTAR button calls this directly instead of simulating a Cross press.
-// CCutsceneMgr::Update()'s own skip check additionally requires
-// TheCamera.Cams[...].Mode == CCam::MODE_FLYBY and ms_cutsceneLoadStatus ==
-// CUTSCENE_LOADING_0 to even look at input that frame, on top of routing
-// through CPad's OldState/NewState edge detection -- too many ways for a
-// synthetic press to land on the wrong frame and be missed. Call the actual
-// skip function ourselves; the only thing worth preserving from that check
-// is not skipping the finale, which is deliberately not skippable.
-extern "C" JNIEXPORT void JNICALL
-Java_com_revc_game_TouchControlsView_nativeSkipCutscene(JNIEnv *env, jobject obj)
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativePointerDown(JNIEnv *env, jobject obj, jint pointerId, jfloat x, jfloat y)
 {
-	if (!CCutsceneMgr::IsRunning())
-		return;
-	if (!CGeneral::faststricmp(CCutsceneMgr::GetCutsceneName(), "finale"))
-		return; // faststricmp returns false when the strings match
-
-	CCutsceneMgr::FinishCutscene();
+	revc_touch_pointer_down(pointerId, x, y);
 }
 
-// 0 = frontend/menu, 1 = on foot, 2 = in a vehicle, 3 = cutscene playing.
-// Polled from Java on a timer to decide which touch layout to show.
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativePointerMove(JNIEnv *env, jobject obj, jint pointerId, jfloat x, jfloat y)
+{
+	revc_touch_pointer_move(pointerId, x, y);
+}
+
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativePointerUp(JNIEnv *env, jobject obj, jint pointerId)
+{
+	revc_touch_pointer_up(pointerId);
+}
+
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativePointerCancel(JNIEnv *env, jobject obj, jint pointerId)
+{
+	revc_touch_pointer_cancel(pointerId);
+}
+
+JAVA_WRAPPER Java_com_revc_game_TouchControlsView_nativeReleaseAll(JNIEnv *env, jobject obj)
+{
+	revc_touch_release_all();
+}
+
 extern "C" JNIEXPORT jint JNICALL
-Java_com_revc_game_TouchControlsView_nativeGetGameContext(JNIEnv *env, jobject obj)
+Java_com_revc_game_TouchControlsView_nativeGeneration(JNIEnv *env, jobject obj)
 {
-	if (FrontEndMenuManager.GetIsMenuActive())
+	return (jint)revc_touch_generation();
+}
+
+// One drawable = 10 floats: kind, id, label, icon, flags
+// (pressed=1 | dim=2), x, y, w, h, alpha. Kotlin reuses one buffer of
+// REVC_TOUCH_MAX_DRAWABLES * 10 floats and re-reads it every frame.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_revc_game_TouchControlsView_nativeFrameRead(JNIEnv *env, jobject obj, jfloatArray out)
+{
+	jsize capacity = env->GetArrayLength(out);
+	if (capacity < REVC_TOUCH_MAX_DRAWABLES * 10)
 		return 0;
 
-	// Cutscenes take control away from the player entirely; showing movement/
-	// action buttons during one is just confusing. CCutsceneMgr::Update()
-	// already skips on CPad::GetPad(0)->GetCrossJustDown() (or Start during
-	// the intro) -- we just need a big, obvious button wired to the same
-	// Cross press.
-	if (CCutsceneMgr::IsRunning())
-		return 3;
+	RevcTouchDrawable drawables[REVC_TOUCH_MAX_DRAWABLES];
+	uint32_t n = revc_touch_frame_write(drawables, REVC_TOUCH_MAX_DRAWABLES);
 
-	CPlayerPed *player = FindPlayerPed();
-	if (player != nullptr && player->InVehicle())
-		return 2;
-
-	return 1;
+	jfloat tmp[REVC_TOUCH_MAX_DRAWABLES * 10];
+	for (uint32_t i = 0; i < n; i++) {
+		jfloat *f = tmp + i * 10;
+		f[0] = (jfloat)drawables[i].kind;
+		f[1] = (jfloat)drawables[i].id;
+		f[2] = (jfloat)drawables[i].label;
+		f[3] = (jfloat)drawables[i].icon;
+		f[4] = (jfloat)(drawables[i].pressed | (drawables[i].dim << 1));
+		f[5] = drawables[i].x;
+		f[6] = drawables[i].y;
+		f[7] = drawables[i].w;
+		f[8] = drawables[i].h;
+		f[9] = drawables[i].alpha;
+	}
+	if (n > 0)
+		env->SetFloatArrayRegion(out, 0, n * 10, tmp);
+	return n;
 }
 
 #endif
