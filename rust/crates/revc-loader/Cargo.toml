@@ -1,0 +1,15 @@
+[package]
+name = "revc-loader"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Rust port of reVC's data-file loading layer (CFileMgr/CFileLoader text pipeline: gta_vc.dat, IDE, IPL)"
+publish = false
+
+[lib]
+# rlib for the host test suite, staticlib for linking into libreVC.so on Android.
+crate-type = ["rlib", "staticlib"]
+
+[lints]
+workspace = true

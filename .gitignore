@@ -387,3 +387,4 @@ local.properties
 
 # Editor configs (kept local, not in the repo)
 .vscode/
+rust/target/

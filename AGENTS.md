@@ -10,8 +10,18 @@ change unpublishable, no matter how good the diff looks.
   The desktop/console platforms are being **phased out**. Never add code that only
   exists to serve Windows/Linux/macOS/Switch builds; when you touch a shared area,
   prefer removing PC-only paths over preserving them.
-- The native engine (C++, `src/`) stays C++ and follows [CODING_STYLE.md](CODING_STYLE.md)
-  (Plan 9-ish style, tabs, no C++11+ features in engine code).
+- The native engine is being **migrated from C++ to Rust** one subsystem at a time
+  (the "slow port of the whole game"). C++ engine code (`src/`) keeps following
+  [CODING_STYLE.md](CODING_STYLE.md) (Plan 9-ish style, tabs, no C++11+ features).
+  New Rust code lives under `rust/` in the `revc-loader` cargo workspace and follows
+  the installed BeautifulRust skills (`rust-best-practices` for writing,
+  `rust-port` when porting C++, `rust-review` before landing):
+  `cargo fmt`/`clippy -D warnings`/`cargo test` must be clean. Each Rust piece
+  links in behind a small C ABI (`rust/include/*.h`, layout-verified against the
+  `#[repr(C)]` twins) with the C++ path kept as a build-time fallback
+  (e.g. `REVC_RUST_FILELOADER` in `cmake/RustLoader.cmake`) until proven.
+  Porting notes and the subsystem roadmap live in
+  [rust/PORTING.md](rust/PORTING.md) and [rust/README.md](rust/README.md).
 - The Android launcher (`android/launcher/`) is **Kotlin-first**: new app code goes in
   Kotlin. The vendored SDL Java wrapper (`org.libsdl.app`) is third-party glue and
   intentionally stays Java — do not convert it.

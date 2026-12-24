@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/revc-loader"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.74"
+license = "MIT"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
