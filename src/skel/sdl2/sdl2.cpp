@@ -39,8 +39,10 @@ long _dwOperatingSystemVersion;
 #if defined REVC_RUST_TOUCH
 // For the game-context computation CaptureTouchPad() pushes to Rust each
 // frame (menu / cutscene / in-vehicle); Frontend.h is already included above.
+// PlayerInfo.h only forward-declares CPlayerPed - PlayerPed.h is the class.
 #include "CutsceneMgr.h"
 #include "PlayerInfo.h"
+#include "PlayerPed.h"
 #include "General.h"
 #endif
 #if defined ANDROID
