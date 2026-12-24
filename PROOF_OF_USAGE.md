@@ -38,3 +38,4 @@ npx proof-of-usage hash --system "Model v2" --operator "Your Org" \
 
 Fork, add the row here, open a pull request. The format is
 [Proof of Usage PoU/1.0](https://github.com/origami-ltd/proof-of-usage).
+| Z.ai GLM coding agent | RohanDaCoder | 2026-12-24T03:46:31Z | whole repository | maintenance on the owner's behalf: begin the C++ to Rust migration - port the data-file loading pipeline (gta_vc.dat/IDE/IPL, the back.ipl crash path) to Rust behind a C ABI with a C++ fallback, wire cargo into the Android build and CI, install BeautifulRust skills | 102975537+RohanDaCoder@users.noreply.github.com | `447f3cebfcb133f3912bc0185c86d9b86478e11d16f306ab0fa252da2d12c0ca` |
