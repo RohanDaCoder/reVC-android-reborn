@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/revc-loader", "crates/revc-util"]
+members = ["crates/revc-loader", "crates/revc-util", "crates/revc-touch"]
 
 [workspace.package]
 edition = "2021"

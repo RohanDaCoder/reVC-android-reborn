@@ -7,5 +7,9 @@ name = "revc-loader"
 version = "0.1.0"
 
 [[package]]
+name = "revc-touch"
+version = "0.1.0"
+
+[[package]]
 name = "revc-util"
 version = "0.1.0"
