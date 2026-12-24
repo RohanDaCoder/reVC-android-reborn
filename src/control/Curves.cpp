@@ -2,6 +2,30 @@
 
 #include "Curves.h"
 
+#ifdef REVC_RUST_UTIL
+#include "rust/include/revc_util.h"
+
+// FIX_BUGS mirrors the engine's compile toggle into the Rust side, which
+// implements both branches (the fork builds with FIX_BUGS on).
+#ifdef FIX_BUGS
+#define RS_FIX_BUGS 1
+#else
+#define RS_FIX_BUGS 0
+#endif
+
+float CCurves::CalcSpeedScaleFactor(CVector* pPoint1, CVector* pPoint2, float dir1X, float dir1Y, float dir2X, float dir2Y)
+{
+	return revc_rs_curve_speed_scale(&pPoint1->x, &pPoint2->x, dir1X, dir1Y, dir2X, dir2Y);
+}
+
+void CCurves::CalcCurvePoint(CVector* pPos1, CVector* pPos2, CVector* pDir1, CVector* pDir2, float between, int32 timeOnCurve, CVector* pOutPos, CVector* pOutDir)
+{
+	revc_rs_curve_point(&pPos1->x, &pPos2->x, &pDir1->x, &pDir2->x,
+		between, timeOnCurve, RS_FIX_BUGS, &pOutPos->x, &pOutDir->x);
+}
+
+#else
+
 float CCurves::CalcSpeedScaleFactor(CVector* pPoint1, CVector* pPoint2, float dir1X, float dir1Y, float dir2X, float dir2Y)
 {
 	CVector2D dir1(dir1X, dir1Y);
@@ -53,3 +77,5 @@ void CCurves::CalcCurvePoint(CVector* pPos1, CVector* pPos2, CVector* pDir1, CVe
 		(dir1.y * (1.0f - curveCoef) + dir2.y * curveCoef) / (timeOnCurve * 0.001f),
 		0.0f);
 }
+
+#endif // REVC_RUST_UTIL

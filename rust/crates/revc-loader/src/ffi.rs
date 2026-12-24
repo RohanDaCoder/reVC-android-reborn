@@ -843,6 +843,38 @@ impl LoaderSink for CbsSink<'_> {
     }
 }
 
+/// `CIniFile::LoadIniFile`'s parse half: reads `gta3.ini` from the game
+/// root and writes the clamped ped/car multipliers into `out_ped` /
+/// `out_car`. The engine applies its population globals itself.
+///
+/// # Safety
+/// `out_ped`/`out_car` must be null or writable floats; null outputs are
+/// simply not written.
+#[no_mangle]
+pub unsafe extern "C" fn revc_rs_load_ini_file(
+    default_ped: f32,
+    default_car: f32,
+    out_ped: *mut f32,
+    out_car: *mut f32,
+) {
+    let root = ROOT
+        .lock()
+        .ok()
+        .and_then(|guard| guard.clone())
+        .unwrap_or_default();
+    let mut files = GameRoot::new(root);
+    let (ped, car) = crate::inifile::load_ini(&mut files, (default_ped, default_car));
+    // SAFETY: caller guarantees writable floats when non-null.
+    unsafe {
+        if !out_ped.is_null() {
+            *out_ped = ped;
+        }
+        if !out_car.is_null() {
+            *out_car = car;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

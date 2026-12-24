@@ -9,6 +9,7 @@
 //! * `datfile` — `CFileLoader::LoadLevel` (gta_vc.dat / default.dat),
 //! * `ide` — `CFileLoader::LoadObjectTypes` (IDE files),
 //! * `ipl` — `CFileLoader::LoadScene` (IPL files, e.g. `back.ipl`),
+//! * `inifile` — `CIniFile::LoadIniFile`'s parse half (`gta3.ini`),
 //! * `ffi` — the C ABI the engine links against.
 //!
 //! The parsers produce typed records and hand them to a [`records::LoaderSink`];
@@ -21,6 +22,7 @@ pub mod error;
 pub mod ffi;
 pub mod gamepath;
 pub mod ide;
+pub mod inifile;
 pub mod ipl;
 pub mod lines;
 pub mod records;

@@ -8,7 +8,8 @@ Rust side has proven itself.
 
 ```
 crates/
-  revc-loader/      the data-file loading layer (gta_vc.dat, IDE, IPL)
+  revc-loader/      the data-file loading layer (gta_vc.dat, IDE, IPL, gta3.ini)
+  revc-util/        small engine helpers (CDate, CCurves, CRouteNode)
     src/lines.rs    CFileMgr::ReadLine + CFileLoader::LoadLine semantics
     src/gamepath.rs game-root, case-insensitive path resolution (fcaseopen)
     src/datfile.rs  LoadLevel
@@ -17,7 +18,8 @@ crates/
     src/records.rs  typed records + the LoaderSink trait
     src/ffi.rs      the C ABI (records, callbacks, panic fence)
 include/
-  revc_loader.h     hand-written C header, layout-verified against ffi.rs
+  revc_loader.h     hand-written C headers, layout-verified against ffi.rs
+  revc_util.h
 PORTING.md          what maps to what, quirks, deliberate differences
 ```
 
@@ -52,8 +54,11 @@ cargo fmt && cargo clippy --all-targets --all-features -- -D warnings && cargo t
 
 | Subsystem | State |
 |---|---|
-| Data-file text pipeline (dat/IDE/IPL) | **Rust** (this crate) |
+| Data-file text pipeline (dat/IDE/IPL) | **Rust** (revc-loader) |
+| gta3.ini parse half | **Rust** (revc-loader) |
+| CDate comparisons, CCurves math, CRouteNode table | **Rust** (revc-util) |
 | CFileMgr for the remaining text readers (handling.dat, pedstats, script data, carcols, timecyc...) | C++, next candidate: port them onto `GameRoot`/`lines` |
+| Bones lookup, WindModifiers (needs the RNG port first) | C++ (deferred: poor FFI boundary today) |
 | Binary file formats (TXD, DFF, COL) | C++ |
 | IMG archive + `CdStream` async I/O + `Directory` | C++ |
 | Save games (`CGenericGameStorage`/`SaveBuf`) | C++ |
