@@ -32,6 +32,10 @@ elseif(ANDROID)
     add_library(${EXECUTABLE} SHARED ${${PROJECT}_SOURCES})
 endif()
 
+# Optional Rust port of the data-file loading layer (revc-loader).
+include(${PROJECT_SOURCE_DIR}/cmake/RustLoader.cmake)
+revc_link_rust_loader(${EXECUTABLE})
+
 target_link_libraries(${EXECUTABLE} PRIVATE
     librw::librw
     Threads::Threads
