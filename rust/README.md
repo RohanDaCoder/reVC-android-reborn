@@ -9,24 +9,35 @@ Rust side has proven itself.
 ```
 crates/
   revc-loader/      the data-file loading layer (gta_vc.dat, IDE, IPL, gta3.ini)
+    src/lines.rs     CFileMgr::ReadLine + CFileLoader::LoadLine semantics
+    src/gamepath.rs  game-root, case-insensitive path resolution (fcaseopen)
+    src/datfile.rs   LoadLevel
+    src/ide.rs       LoadObjectTypes
+    src/ipl.rs       LoadScene
+    src/records.rs   typed records + the LoaderSink trait
+    src/ffi.rs       the C ABI (records, callbacks, panic fence)
   revc-util/        small engine helpers (CDate, CCurves, CRouteNode)
-    src/lines.rs    CFileMgr::ReadLine + CFileLoader::LoadLine semantics
-    src/gamepath.rs game-root, case-insensitive path resolution (fcaseopen)
-    src/datfile.rs  LoadLevel
-    src/ide.rs      LoadObjectTypes
-    src/ipl.rs      LoadScene
-    src/records.rs  typed records + the LoaderSink trait
-    src/ffi.rs      the C ABI (records, callbacks, panic fence)
+  revc-touch/       the touch overlay (virtual gamepad, direct look, HUD editor)
+    src/layout.rs     screen geometry, default layouts, ini persistence
+    src/gesture.rs    pointer roles: buttons, stick, full-screen look, menu mouse
+    src/editor.rs     the HUD editor state machine + toolbar
+    src/frame.rs      the drawable description the Kotlin view renders
+    src/ffi.rs        the C ABI (pad state, events, frames; panic fence)
 include/
   revc_loader.h     hand-written C headers, layout-verified against ffi.rs
   revc_util.h
+  revc_touch.h
 PORTING.md          what maps to what, quirks, deliberate differences
 ```
 
 The engine side of the port lives in `src/core/RustLoader.cpp`: it
 implements the Rust callbacks with the same engine calls the original
-parsers made. `cmake/RustLoader.cmake` builds the crate with cargo for
-each Android ABI and links it in.
+parsers made. `cmake/RustLoader.cmake` builds the crates with cargo for
+each Android ABI and links them in. The touch crate is linked the same
+way (`REVC_RUST_TOUCH`); its engine glue is `src/skel/android/
+TouchControls.cpp` (JNI shims) and `CaptureTouchPad()` in
+`src/skel/sdl2/sdl2.cpp`, while the Kotlin `TouchControlsView` only
+forwards pointers and draws frames.
 
 ## Building
 
@@ -41,7 +52,10 @@ cd android/launcher && ./gradlew assembleDebug
 ```
 
 Without cargo the build falls back to the original C++ loader (a warning
-says so). `-DREVC_RUST_FILELOADER=OFF` does the same explicitly.
+says so). `-DREVC_RUST_FILELOADER=OFF` does the same explicitly. The touch
+overlay has no C++ fallback (it was rewritten from scratch in Rust):
+without cargo there are simply no touch controls, and the Kotlin view
+hides itself.
 
 Host-side checks (no Android SDK needed):
 
@@ -57,6 +71,7 @@ cargo fmt && cargo clippy --all-targets --all-features -- -D warnings && cargo t
 | Data-file text pipeline (dat/IDE/IPL) | **Rust** (revc-loader) |
 | gta3.ini parse half | **Rust** (revc-loader) |
 | CDate comparisons, CCurves math, CRouteNode table | **Rust** (revc-util) |
+| Touch overlay: virtual gamepad, full-screen camera look, HUD editor | **Rust** (revc-touch) |
 | CFileMgr for the remaining text readers (handling.dat, pedstats, script data, carcols, timecyc...) | C++, next candidate: port them onto `GameRoot`/`lines` |
 | Bones lookup, WindModifiers (needs the RNG port first) | C++ (deferred: poor FFI boundary today) |
 | Binary file formats (TXD, DFF, COL) | C++ |

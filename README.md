@@ -24,9 +24,9 @@ This repository is an **Android-only fork**. The shared native engine lives in `
 
 ## Features
 
-- **Touch controls:** On-screen controls use the game's default button mappings, with layouts that adapt to menus, on-foot gameplay, vehicles, and cutscenes.
-- **Floating camera control:** Touch the right side of the screen to position the camera stick where it is comfortable.
-- **Customizable layout:** Move and resize controls in-game; layouts are saved by gameplay context.
+- **Touch controls:** On-screen controls use the game's default button mappings, with layouts that adapt to menus, on-foot gameplay, vehicles, and cutscenes. All touch logic (layouts, gestures, editing) lives in the Rust `revc-touch` crate.
+- **Direct camera control:** No camera joystick -- drag anywhere on empty screen and the camera follows your finger.
+- **Advanced HUD editor:** Tap the gear to enter the editor: drag or pinch any control to move/resize it, change per-control opacity, snap to a grid, or edit the on-foot, vehicle and menu layouts from any tab -- all saved to a shareable `touchhud.ini` in the game folder.
 - **Controller support:** Physical gamepads are supported, and touch controls hide automatically when a controller is connected.
 - **Modern launcher:** A Kotlin/Jetpack Compose interface in reVC's own Vice City design system (no Material), with game-data status and update offers.
 - **Loading screen with real progress:** The boot screen is driven by the engine itself -- it names the file or stage being loaded, shows a percentage bar, warns when the game folder looks wrong, and reports fatal errors (missing game data no longer hangs forever).

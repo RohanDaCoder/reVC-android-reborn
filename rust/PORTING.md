@@ -226,7 +226,96 @@ globals), `ModelIndices.cpp` (an X-macro over ~200 engine globals).
 ## Verification
 
 * `cargo fmt` / `cargo clippy --all-targets --all-features -- -D warnings`
-  clean; `cargo test` 40 tests green (toolchain: rustc 1.100.1).
+  clean; `cargo test` green, toolchain rustc 1.100.1 (the workspace total
+  later moved to 39 for this sweep when the route-table ABI round trip
+  was merged into the sequential scenario test to fix a parallel-test
+  race on the shared static).
 * Host `g++ -fsyntax-only` passes for all four C++ shims in BOTH paths
   (with and without `REVC_RUST_UTIL`), against the real engine headers.
 * Android CI compiles and links both ABIs.
+
+---
+
+# Porting notes: revc-touch (the touch overlay)
+
+The third subsystem of the migration, and the first written under the
+Rust-first rule in AGENTS.md: the touch controls that were split between
+`TouchControlsView.kt` (1187 lines of layout, gesture and editor logic)
+and `src/skel/android/TouchControls.cpp` (a JNI struct) are rewritten
+from scratch in `rust/crates/revc-touch`. There is no C++ fallback to
+keep - the old logic was deleted, so without cargo there are simply no
+touch controls (the Kotlin view hides itself on the missing JNI symbols).
+
+## Scope
+
+| Original | Rust | Where |
+|---|---|---|
+| `TouchControlsView.kt` `layoutControls`/`layoutMenu`/`layoutOnFoot`/`layoutVehicle`/`layoutCutscene` | `default_layout` | `revc-touch/src/layout.rs` |
+| SharedPreferences per-context `dx`/`dy`/`_scale` | `Layouts` + `touchhud.ini` in the game dir (adds per-control `alpha`) | `revc-touch/src/layout.rs` |
+| `handleDown`/`handleMove`/`handleUp`, `updateStick`, `within`, `releaseAllInput` | `pointer_down`/`pointer_move`/`pointer_up`/`release_all` over `Pointers` roles | `revc-touch/src/gesture.rs` |
+| the right stick / look pad (grab zone = right half of the screen) | **deleted**; any finger landing on empty screen becomes `Role::Look` | `revc-touch/src/gesture.rs` |
+| edit mode (`selectedButton`/`selectedStick`, drag, shrink/grow, reset toolbar) | the editor state machine + toolbar + commands | `revc-touch/src/editor.rs` |
+| the whole `onDraw` (Canvas painting) | Kotlin still paints, but from the `Drawable` list Rust produces | `revc-touch/src/frame.rs` + `TouchControlsView.kt` |
+| `TouchPadState` + `nativeSetStick`/`nativeSetButton`/`nativeSetMenuMouse` JNI | `RevcTouchPadState` + one pointer-event ABI | `revc-touch/src/ffi.rs`, `rust/include/revc_touch.h` |
+| `nativeGetGameContext()` polled from a 200ms Java timer | `revc_touch_set_context` pushed every frame by `CaptureTouchPad()` | `src/skel/sdl2/sdl2.cpp` |
+| `nativeSkipCutscene()` (a direct `CCutsceneMgr::FinishCutscene()` JNI call) | a `skip_cutscene` one-shot flag `CaptureTouchPad()` consumes once per frame (same direct call, same finale guard, minus the UI-thread hop) | `revc-touch/src/gesture.rs` + sdl2.cpp |
+| `nativeSetRenderScale`/`nativeGetRenderScale` (never implemented, dead UI) | deleted with the rewrite | - |
+
+## Deliberate differences (behavior changes, on purpose)
+
+1. **No camera stick.** On foot and in a vehicle, any finger that lands
+   on empty screen space steers the camera directly: deflection =
+   drag distance / `base_radius` (15% of the smaller screen edge),
+   clamped to the unit circle, released on lift. The camera stick's old
+   resting spot survives only as the anchor of the face-button cluster.
+2. **The cutscene skip cannot land on the wrong frame.** The old direct
+   JNI call was already reliable, but ran on the UI thread; the skip is
+   now a one-shot pad flag the engine consumes exactly once per frame.
+3. **Layout edits are a file, not SharedPreferences**: `touchhud.ini`
+   next to the game data (human-editable, shareable, survives
+   reinstalls). Corrupt or unknown lines are skipped, not fatal.
+4. **The editor grew up**: per-control opacity (20..100%), snap-to-grid
+   (a quarter of the base radius), pinch-to-resize besides the +/-
+   steppers, layout tabs so every context can be edited from anywhere,
+   and a two-tap confirmation on reset-all (data-loss guard). The
+   cutscene layout (one skip button) stays non-editable; opening the
+   editor during a cutscene lands on the on-foot tab.
+5. **Context switches are pushed, not polled**: the engine computes the
+   context every frame in `CaptureTouchPad()` and releases held input on
+   a change, so a fast menu -> game -> vehicle sequence can no longer
+   leave the overlay on a stale layout for up to 200ms.
+
+## Preserved quirks (do not "fix")
+
+* Buttons win hit-test ties over the stick; the stick's grab radius is
+  25% more generous than its drawn circle, like the old `within()`.
+* Sliding a finger off a pressed button does NOT release it - the old
+  overlay behaved the same.
+* Stick axis signs follow the old convention: +y is down the screen.
+* The toolbar executes commands on tap-down, like the old edit toolbar.
+* The editor suppresses gameplay input while open (entering it releases
+  everything the fingers were holding).
+* A physical gamepad connecting mid-edit closes the editor and hides the
+  overlay; edits already saved to the ini are not lost.
+* Pressed-state alphas (130/190 plain buttons, 50 stick base, 90/150
+  knob, icon overlay 90) are the old visual weights; `alpha` from the
+  ini multiplies them.
+
+## Verification
+
+* `cargo fmt` / `cargo clippy --all-targets --all-features -- -D warnings`
+  clean; `cargo test` 40 unit + 7 integration tests green
+  (toolchain: rustc 1.100.1). The FFI test is one sequential function on
+  purpose: the ABI state is a process-wide static.
+* Host `g++ -fsyntax-only` passes for `TouchControls.cpp` and
+  `sdl2.cpp` in BOTH paths (with and without `REVC_RUST_TOUCH`),
+  against the real engine headers and the `vendor/librw`,
+  `vendor/sdl2` submodules (a stub `jni.h`; the real one comes from the
+  NDK).
+* Layout probe diff clean (`examples/layout_probe.rs` vs a C probe over
+  `rust/include/revc_touch.h`): `RevcTouchPadState` and
+  `RevcTouchDrawable` are 44 bytes each, every field offset equal
+  (only the type names differ).
+* The Kotlin view and the full APK need the Android SDK - verified by
+  the GitHub Actions Android CI build, which links `librevc_touch.a`
+  into both ABIs and defines `REVC_RUST_TOUCH`.
