@@ -10,6 +10,11 @@ change unpublishable, no matter how good the diff looks.
   The desktop/console platforms are being **phased out**. Never add code that only
   exists to serve Windows/Linux/macOS/Switch builds; when you touch a shared area,
   prefer removing PC-only paths over preserving them.
+- **We are in between a Rust port.** New features, fixes, refactors — everything —
+  will be done in Rust from now on: we write Rust code for all new engine work.
+  New subsystems land as workspace crates under `rust/` behind a small C ABI; the
+  C++ side may only receive the minimal glue the Rust side cannot make itself
+  (JNI shims, engine callbacks, build wiring). Do not start new C++ engine code.
 - The native engine is being **migrated from C++ to Rust** one subsystem at a time
   (the "slow port of the whole game"). C++ engine code (`src/`) keeps following
   [CODING_STYLE.md](CODING_STYLE.md) (Plan 9-ish style, tabs, no C++11+ features).
