@@ -111,6 +111,15 @@ Vice City data none of these paths differ.
 9. **MEMID accounting granularity**: the original bracketed whole
    scenes with `MEMID_WORLD`; the port brackets per instance record.
    No-op unless `USE_CUSTOM_ALLOCATOR` is on.
+10. **Entity pool exhaustion during IPL inst load.** The building/dummy/
+    treadable pools are fixed-size and their `operator new` is nothrow:
+    a full pool returns nil, and the original inst body dereferenced it
+    unconditionally (`SetModelIndexNoCreate` on nil). On modded data
+    packs that exceed the vanilla caps this was the reported "crashes
+    when clicking New Game" SIGSEGV at NULL+0x6A during `back.IPL` load.
+    `RsIplInst` skips the instance on nil instead (the C++ fallback got
+    the same guard), and the caps in `config.h` were raised (buildings
+    7000->8500, dummies 2340->4500, treadables 1->256).
 
 ## Preserved quirks (do not "fix")
 

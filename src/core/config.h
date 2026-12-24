@@ -43,21 +43,24 @@ enum Config {
 	// pools directly) need more than vanilla Vice City ever does. That
 	// patching only ever applied to the real exe anyway -- this
 	// reimplementation's pools are these fixed compile-time sizes
-	// regardless, so headroom has to come from here. LONGNIGHT_POOLS is
-	// only defined for the "longnight" Android build flavor (see
-	// build.gradle) -- the plain vanilla app has no reason to carry the
-	// extra memory these bigger arrays cost just to sit unused.
+	// regardless, so headroom has to come from here. The plain build
+	// carries the same headroom: modded/repacked PC data packs routinely
+	// exceed the vanilla building/dummy counts, and a full pool used to
+	// turn that into a NULL dereference during map load (the pool
+	// operator new is nothrow -- see LoadObjectInstance). The extra
+	// slots cost well under a megabyte. NUMTREADABLES was 1, so a second
+	// path-object instance hit the same NULL path.
 #ifdef LONGNIGHT_POOLS
 	NUMBUILDINGS = 8500,
 #else
-	NUMBUILDINGS = 7000,
+	NUMBUILDINGS = 8500,
 #endif
-	NUMTREADABLES = 1,
+	NUMTREADABLES = 256,
 	NUMOBJECTS = 460,
 #ifdef LONGNIGHT_POOLS
 	NUMDUMMIES = 4500,
 #else
-	NUMDUMMIES = 2340,
+	NUMDUMMIES = 4500,
 #endif
 	NUMAUDIOSCRIPTOBJECTS = 192,
 	NUMCOLMODELS = 4400,

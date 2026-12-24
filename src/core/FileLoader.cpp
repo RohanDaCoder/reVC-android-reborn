@@ -1269,9 +1269,18 @@ CFileLoader::LoadObjectInstance(const char *line)
         if(mi->GetObjectID() == -1){
                 if(ThePaths.IsPathObject(id)){
                         entity = new CTreadable;
-                        ThePaths.RegisterMapObject((CTreadable*)entity);
+                        if(entity)
+                                ThePaths.RegisterMapObject((CTreadable*)entity);
                 }else
                         entity = new CBuilding;
+                // The building/treadable pools are fixed-size and their operator new
+                // is nothrow: it returns nil when full (modded data packs exceed the
+                // vanilla caps). Skip the instance instead of dereferencing nil below.
+                if(entity == nil){
+                        debug("LoadObjectInstance: out of building pool slots, skipping %s\n", name);
+                        RwMatrixDestroy(xform);
+                        return;
+                }
                 entity->SetModelIndexNoCreate(id);
                 entity->GetMatrix() = CMatrix(xform);
                 entity->m_level = CTheZones::GetLevelFromPosition(&entity->GetPosition());
@@ -1304,6 +1313,12 @@ CFileLoader::LoadObjectInstance(const char *line)
                 }
         }else{
                 entity = new CDummyObject;
+                // Same nothrow-pool exhaustion as above (dummy pool): skip, don't crash.
+                if(entity == nil){
+                        debug("LoadObjectInstance: out of dummy pool slots, skipping %s\n", name);
+                        RwMatrixDestroy(xform);
+                        return;
+                }
                 entity->SetModelIndexNoCreate(id);
                 entity->GetMatrix() = CMatrix(xform);
                 CWorld::Add(entity);
